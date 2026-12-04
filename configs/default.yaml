@@ -111,7 +111,7 @@ stars:
 
 export:
   initial_load_budget_mb: 3.0     # MB = 10^6 bytes
-  goal_shard_size: 100             # ~4.5 KB per goal: a shard stays a quick hover fetch
+  goal_shard_size: 100             # ~5.5 KB per goal: a shard stays a quick hover fetch
   json_float_decimals: 3
   search_view: semantic_full      # int8 search vectors
   neighbor_views:                 # bundle view -> embedding

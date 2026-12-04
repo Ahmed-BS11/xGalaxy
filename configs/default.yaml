@@ -64,13 +64,16 @@ semantic:
   cost_approval_usd: 5.0          # a full LLM run estimated above this needs explicit approval
 
 fusion:
-  weights:
+  weights:                        # view name -> weight; a missing view is a zero block
     geometry: 0.6
     semantic_masked: 0.4
     visual: 0.0
+  version: f1                     # stored with the fused vectors; bump when fusion changes
 
 neighbors:
   k: 10
+  # Views with their own kNN in gold/neighbors.parquet (fused is always added).
+  views: [geometry, semantic_masked, semantic_full, semantic_template]
 
 layout:
   n_components: 3
@@ -78,18 +81,43 @@ layout:
   min_dist: 0.1
   metric: cosine
   radius: 100
+  # umap-learn 0.6 warns that its default pipeline will change; pin the 0.5.x one.
+  legacy_pipeline: true
 
 clustering:
   umap_dims: 10
+  umap_n_neighbors: 30
+  umap_min_dist: 0.0              # packed clumps: the usual UMAP setting before density clustering
   min_cluster_size: 25
+  # HDBSCAN's defaults (min_samples = min_cluster_size, no size cap) merged 83% of goals
+  # into one cluster; these give dozens of constellations (docs/decisions.md).
+  min_samples: 5
+  max_cluster_size: 1000
   naming_sample: 8
+  naming_dominant_share: 0.5      # template namer: a trait names a cluster if this share of the sample has it
+  # Template namer shot zones, in pitch units from the goal centre.
+  naming_close_range: 8           # about the six-yard box
+  naming_long_range: 25           # outside the box
+  naming_side_band: 10            # |y - 40| beyond this is a side of the box
+  naming_mouth_band: 1            # penalties: |end y - 40| beyond this is a side of the goal
 
 stars:
   min_brightness: 0.05
+  knockout_size: 1.25             # size multiplier for knockout-stage goals
+  final_size: 1.5                 # size multiplier for goals in a final
+  # Stages that are not knockouts; every other stage counts as one.
+  league_stages: [Regular Season, Group Stage, 1st Group Stage, Apertura]
+  final_stages: [Final, Championship - Final]
 
 export:
-  initial_load_budget_mb: 3.0
-  goal_shard_size: 500
+  initial_load_budget_mb: 3.0     # MB = 10^6 bytes
+  goal_shard_size: 100             # ~4.5 KB per goal: a shard stays a quick hover fetch
+  json_float_decimals: 3
+  search_view: semantic_full      # int8 search vectors
+  neighbor_views:                 # bundle view -> embedding
+    geometry: geometry
+    semantic: semantic_masked
+    fused: fused
 
 eval:
   k: 10

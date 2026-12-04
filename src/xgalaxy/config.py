@@ -7,7 +7,7 @@ CLI flags override values with dotted keys, e.g. `--set neighbors.k=20`.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict
@@ -87,10 +87,12 @@ class SemanticConfig(_Section):
 
 class FusionConfig(_Section):
     weights: dict[str, float]
+    version: str
 
 
 class NeighborsConfig(_Section):
     k: int
+    views: list[str]
 
 
 class LayoutConfig(_Section):
@@ -99,21 +101,38 @@ class LayoutConfig(_Section):
     min_dist: float
     metric: str
     radius: float
+    legacy_pipeline: bool
 
 
 class ClusteringConfig(_Section):
     umap_dims: int
+    umap_n_neighbors: int
+    umap_min_dist: float
     min_cluster_size: int
+    min_samples: int | None
+    max_cluster_size: int | None
     naming_sample: int
+    naming_dominant_share: float
+    naming_close_range: float
+    naming_long_range: float
+    naming_side_band: float
+    naming_mouth_band: float
 
 
 class StarsConfig(_Section):
     min_brightness: float
+    knockout_size: float
+    final_size: float
+    league_stages: list[str]
+    final_stages: list[str]
 
 
 class ExportConfig(_Section):
     initial_load_budget_mb: float
     goal_shard_size: int
+    json_float_decimals: int
+    search_view: str
+    neighbor_views: dict[Literal["geometry", "semantic", "fused"], str]
 
 
 class EvalConfig(_Section):

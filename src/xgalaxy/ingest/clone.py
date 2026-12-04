@@ -1,8 +1,10 @@
-"""Sparse, shallow, blobless clone of StatsBomb open-data pinned to one commit.
+"""Sparse, shallow clone of StatsBomb open-data pinned to one commit.
 
-The full repository is many GB of JSON plus images we never use, so we only
-check out the paths listed in `source.sparse_paths` and fetch a single commit
-with `--depth 1 --filter=blob:none`. Pinning the commit keeps every rebuild of
+The full repository is many GB of JSON, so we fetch a single commit with
+`--depth 1` and only check out the paths listed in `source.sparse_paths`.
+No `--filter=blob:none`: with it, checkout asks the server for thousands of blobs in
+one batch, which GitHub serves extremely slowly (it stalled for 20+ minutes), while a
+plain shallow fetch streams one pack. Pinning the commit keeps every rebuild of
 the galaxy reproducible; the sha ends up in `bronze/_manifest.json`.
 """
 
@@ -41,10 +43,10 @@ def init_commands(repo_url: str, sparse_paths: list[str], dest: Path) -> list[li
 
 
 def fetch_commands(commit: str | None, dest: Path) -> list[list[str]]:
-    """Commands that fetch one commit (blobs on demand) and check it out."""
+    """Commands that fetch one commit as a single shallow pack and check it out."""
     ref = commit or _DEFAULT_REF
     return [
-        _git(dest, "fetch", "--quiet", "--depth", "1", "--filter=blob:none", "origin", ref),
+        _git(dest, "fetch", "--quiet", "--depth", "1", "origin", ref),
         _git(dest, "checkout", "--quiet", "--detach", "FETCH_HEAD"),
     ]
 

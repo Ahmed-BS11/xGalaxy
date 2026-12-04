@@ -146,8 +146,7 @@ def test_clone_command_construction(tmp_path):
     ]
     fetch = clone_mod.fetch_commands("abc123", dest)
     assert fetch[0] == [
-        "git", "-C", str(dest), "fetch", "--quiet", "--depth", "1",
-        "--filter=blob:none", "origin", "abc123",
+        "git", "-C", str(dest), "fetch", "--quiet", "--depth", "1", "origin", "abc123",
     ]  # fmt: skip
     assert fetch[1][-1] == "FETCH_HEAD"
     assert clone_mod.fetch_commands(None, dest)[0][-1] == "HEAD"

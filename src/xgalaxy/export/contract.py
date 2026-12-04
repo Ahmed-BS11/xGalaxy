@@ -125,7 +125,6 @@ class Constellation(_Model):
 
 
 class Meta(_Model):
-    version: str
     n_goals: int
     radius: float = Field(description="Every star lies within this distance of the origin")
     goal_ids: list[str]

@@ -65,7 +65,7 @@ const size = new Uint8Array(buf, 3 * n, n);         // / 100
 
 ```jsonc
 {
-  "version": "…", "n_goals": 7244, "radius": 100.0,
+  "n_goals": 7244, "radius": 100.0,
   "goal_ids": ["uuid", …],                       // row order
   "vocab": {                                     // sorted value lists
     "competition": […], "season": […], "team": […], "player": […], "stage": […],
@@ -146,7 +146,7 @@ position `i − shard * goal_shard_size` of `goals`.
     "description_source": "llm" | "template" | null,
     "tags": ["…"],                               // vocabulary tags of the full variant
     "scorer": "…", "assister": "…" | null,
-    "chain": [{                                  // ordered, the last step is the shot
+    "chain": [{                                  // ordered, the last step is the goal shot
       "type": "Pass" | "Carry" | "Dribble" | "Shot", "player": "…" | null,
       "x0": 60.1, "y0": 40.0, "x1": 80.2, "y1": 30.5,  // dribbles: end = start
       "t": -8.2,                                 // seconds before the shot (shot = 0)
@@ -162,7 +162,8 @@ position `i − shard * goal_shard_size` of `goals`.
 }
 ```
 
-Replay: passes are solid lines `(x0,y0)→(x1,y1)`, carries dashed, dribbles marked at
+Replay: an earlier `Shot` step in the chain is an attempt in the same possession
+(blocked, saved, rebound), not the goal. Passes are solid lines `(x0,y0)→(x1,y1)`, carries dashed, dribbles marked at
 `(x0,y0)`, the shot an arrow from its `(x0,y0)` to `shot_end`; `t` spaces the steps on
 the timeline. Freeze-frame players fade in at the end; prefer `source == "360"` rows
 when present (wider view), else the `shot` rows.

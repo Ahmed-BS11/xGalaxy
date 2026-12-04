@@ -36,3 +36,6 @@ uv run pytest -m slow -s   # prints the min cosine
 - `tests/fixtures/statsbomb/`: raw open-data JSON for 3 matches, mirroring `open-data/data/`. See its README for why each match was chosen (shootout, own goal, women's in-game penalty, 360 / no 360).
 - `tests/fixtures/llm/`: recorded model answers for the 7 fixture goals, in the response-cache layout. See its README for how to re-record them.
 - LLM calls are never made in tests: `tests/conftest.py` hides any API key, and the client tests use fake backends.
+- `tests/fixtures/bundle/`: a complete web bundle for the 7 fixture goals, written by the real `project` and `export` stages from synthetic embeddings (`tests/bundle_fixture.py`; regenerate with `uv run python tests/bundle_fixture.py`). The frontend develops against it; `tests/test_bundle_fixture.py` checks it against the contract models and a fresh build.
+- The first UMAP fit in a test run pays a one-time numba compilation (about 10 s); later fits in the same run take milliseconds.
+- LLM calls are never made in tests; later milestones add recorded responses under `tests/fixtures/`.

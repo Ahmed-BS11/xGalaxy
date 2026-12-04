@@ -1,0 +1,51 @@
+/**
+ * Pure camera framing math: where to put the camera to look at a star or a set.
+ */
+export type Vec3 = [number, number, number];
+
+export interface CameraPose {
+  position: Vec3;
+  target: Vec3;
+}
+
+function sub(a: Vec3, b: Vec3): Vec3 {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+
+function norm(a: Vec3): Vec3 {
+  const l = Math.hypot(a[0], a[1], a[2]);
+  return l > 1e-9 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 1];
+}
+
+/** Bounding sphere (centroid + max distance) of the given rows. */
+export function boundingSphere(positions: Float32Array, rows: readonly number[]): { center: Vec3; radius: number } {
+  if (rows.length === 0) return { center: [0, 0, 0], radius: 0 };
+  const c: Vec3 = [0, 0, 0];
+  for (const r of rows) {
+    c[0] += positions[r * 3]!;
+    c[1] += positions[r * 3 + 1]!;
+    c[2] += positions[r * 3 + 2]!;
+  }
+  c[0] /= rows.length;
+  c[1] /= rows.length;
+  c[2] /= rows.length;
+  let radius = 0;
+  for (const r of rows) {
+    radius = Math.max(
+      radius,
+      Math.hypot(positions[r * 3]! - c[0], positions[r * 3 + 1]! - c[1], positions[r * 3 + 2]! - c[2]),
+    );
+  }
+  return { center: c, radius };
+}
+
+/**
+ * Keep the current viewing direction and back off from `center` far enough that
+ * a sphere of `radius` fits the vertical field of view, but never closer than minDistance.
+ */
+export function framePose(from: Vec3, center: Vec3, radius: number, fovDeg: number, minDistance: number): CameraPose {
+  const dir = norm(sub(from, center));
+  const fit = radius / Math.sin(((fovDeg / 2) * Math.PI) / 180);
+  const d = Math.max(minDistance, fit * 1.15);
+  return { position: [center[0] + dir[0] * d, center[1] + dir[1] * d, center[2] + dir[2] * d], target: center };
+}

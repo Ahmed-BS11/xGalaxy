@@ -1,0 +1,64 @@
+/**
+ * A small, read-mostly handle on the running scene for end-to-end tests.
+ *
+ * WebGL picking cannot be driven by DOM selectors, so tests ask the page where a
+ * star is on screen and then move the real mouse there; hover and click still go
+ * through the real raycast. Exposed on window.__xgalaxy.
+ */
+import { useThree } from "@react-three/fiber";
+import { useEffect } from "react";
+import { Vector3, type LineSegments } from "three";
+import type { InitialBundle } from "../bundle/loader";
+import { useApp } from "../state/store";
+import { fpsMeter } from "./DevStats";
+
+export interface XGalaxyTestHandle {
+  ready: boolean;
+  nGoals: number;
+  /** Client (CSS pixel) coordinates of a star, or null when it is behind the camera. */
+  starScreen(row: number): { x: number; y: number } | null;
+  /** Segments currently drawn by Find similar. */
+  neighborSegments(): number;
+  fps(): number;
+  rowOf(goalId: string): number;
+}
+
+declare global {
+  interface Window {
+    __xgalaxy?: XGalaxyTestHandle;
+  }
+}
+
+export function TestHooks({ bundle }: { bundle: InitialBundle }) {
+  const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const v = new Vector3();
+    window.__xgalaxy = {
+      ready: true,
+      nGoals: bundle.manifest.n_goals,
+      starScreen(row) {
+        const p = bundle.positions;
+        v.set(p[row * 3]!, p[row * 3 + 1]!, p[row * 3 + 2]!).project(camera);
+        if (v.z > 1) return null;
+        const rect = gl.domElement.getBoundingClientRect();
+        return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
+      },
+      neighborSegments() {
+        const lines = scene.getObjectByName("neighbor-lines") as LineSegments | undefined;
+        return lines ? lines.geometry.getAttribute("position").count / 2 : 0;
+      },
+      fps: () => fpsMeter.fps,
+      rowOf: (goalId) => bundle.meta.goal_ids.indexOf(goalId),
+    };
+    return () => {
+      delete window.__xgalaxy;
+    };
+  }, [bundle, camera, gl, scene]);
+  // Keep the store reachable for debugging in the console.
+  useEffect(() => {
+    (window as unknown as { __xgalaxyStore?: typeof useApp }).__xgalaxyStore = useApp;
+  }, []);
+  return null;
+}

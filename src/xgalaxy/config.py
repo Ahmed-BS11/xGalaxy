@@ -1,0 +1,156 @@
+"""Typed loader for configs/default.yaml.
+
+Every tunable number lives in the YAML file; code reads it through `load_config()`.
+CLI flags override values with dotted keys, e.g. `--set neighbors.k=20`.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import BaseModel, ConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CONFIG_PATH = REPO_ROOT / "configs" / "default.yaml"
+
+
+class _Section(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class PathsConfig(_Section):
+    data_dir: Path
+    web_data_dir: Path
+    reports_dir: Path
+    eval_dir: Path
+    highlights_csv: Path
+
+
+class SourceConfig(_Section):
+    repo_url: str
+    commit: str | None
+    sparse_paths: list[str]
+
+
+class ExtractionConfig(_Section):
+    chain_event_types: list[str]
+    max_chain_events: int
+    max_chain_seconds: float
+    exclude_periods: list[int]
+    pitch_length: float
+    pitch_width: float
+    non_goal_shots_threshold: int
+
+
+class GeometryConfig(_Section):
+    path_points: int
+    path_weight: float
+    scalar_weight: float
+    pca_dims: int
+    cutback_min_x: float
+
+
+class SemanticConfig(_Section):
+    embedding_model: str
+    browser_model_dtype: str
+    parity_min_cosine: float
+    prompt_version: str
+    description_model: str
+    naming_model: str
+    batch: bool
+
+
+class FusionConfig(_Section):
+    weights: dict[str, float]
+
+
+class NeighborsConfig(_Section):
+    k: int
+
+
+class LayoutConfig(_Section):
+    n_components: int
+    n_neighbors: int
+    min_dist: float
+    metric: str
+    radius: float
+
+
+class ClusteringConfig(_Section):
+    umap_dims: int
+    min_cluster_size: int
+    naming_sample: int
+
+
+class StarsConfig(_Section):
+    min_brightness: float
+
+
+class ExportConfig(_Section):
+    initial_load_budget_mb: float
+    goal_shard_size: int
+
+
+class EvalConfig(_Section):
+    k: int
+    long_range_m: float
+    team_move_min_passes: int
+    solo_run_min_m: float
+    solo_run_max_passes: int
+    rerun_tolerance: float
+    search_precision_target: float
+    showcase_goal_ids: list[str]
+
+
+class Config(_Section):
+    seed: int
+    paths: PathsConfig
+    source: SourceConfig
+    extraction: ExtractionConfig
+    geometry: GeometryConfig
+    semantic: SemanticConfig
+    fusion: FusionConfig
+    neighbors: NeighborsConfig
+    layout: LayoutConfig
+    clustering: ClusteringConfig
+    stars: StarsConfig
+    export: ExportConfig
+    eval: EvalConfig
+
+    def resolve(self, path: Path) -> Path:
+        """Resolve a config path relative to the repo root."""
+        return path if path.is_absolute() else REPO_ROOT / path
+
+
+def _apply_override(raw: dict[str, Any], dotted_key: str, value: str) -> None:
+    keys = dotted_key.split(".")
+    node: Any = raw
+    for key in keys[:-1]:
+        if not isinstance(node, dict) or key not in node:
+            raise KeyError(f"Unknown config key: {dotted_key}")
+        node = node[key]
+    if not isinstance(node, dict) or keys[-1] not in node:
+        raise KeyError(f"Unknown config key: {dotted_key}")
+    node[keys[-1]] = yaml.safe_load(value)
+
+
+def parse_overrides(items: list[str] | None) -> dict[str, str]:
+    """Parse `key=value` strings from the CLI into a dict."""
+    overrides: dict[str, str] = {}
+    for item in items or []:
+        if "=" not in item:
+            raise ValueError(f"Override must look like key=value, got: {item!r}")
+        key, value = item.split("=", 1)
+        overrides[key.strip()] = value.strip()
+    return overrides
+
+
+def load_config(path: Path | None = None, overrides: dict[str, str] | None = None) -> Config:
+    """Load the YAML config, apply dotted-key overrides and validate it."""
+    config_path = path or DEFAULT_CONFIG_PATH
+    raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    for key, value in (overrides or {}).items():
+        _apply_override(raw, key, value)
+    return Config.model_validate(raw)

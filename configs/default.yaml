@@ -1,0 +1,79 @@
+# xGalaxy pipeline defaults.
+# Change a value only with a reason, and log it in docs/decisions.md.
+
+seed: 42
+
+paths:
+  data_dir: data                  # gitignored: bronze/ silver/ gold/ cache/
+  web_data_dir: web/public/data
+  reports_dir: reports
+  eval_dir: eval
+  highlights_csv: curation/highlights.csv
+
+source:
+  repo_url: https://github.com/statsbomb/open-data.git
+  commit: null                    # pin to a sha after the first ingest (M1)
+  sparse_paths: [data/competitions.json, data/matches, data/events, data/lineups, data/three-sixty]
+
+extraction:
+  chain_event_types: [Pass, Carry, Dribble, Shot]
+  max_chain_events: 25
+  max_chain_seconds: 60
+  exclude_periods: [5]            # penalty shootouts
+  pitch_length: 120
+  pitch_width: 80
+  non_goal_shots_threshold: 5000  # below this many goals, add non-goal shots as dim stars
+
+geometry:
+  path_points: 32
+  path_weight: 0.5
+  scalar_weight: 0.5
+  pca_dims: 32
+  cutback_min_x: 114
+
+semantic:
+  embedding_model: jinaai/jina-embeddings-v2-base-en
+  browser_model_dtype: q8
+  parity_min_cosine: 0.99
+  prompt_version: v1
+  description_model: claude-haiku-5-5
+  naming_model: claude-haiku-5-5
+  batch: true
+
+fusion:
+  weights:
+    geometry: 0.6
+    semantic_masked: 0.4
+    visual: 0.0
+
+neighbors:
+  k: 10
+
+layout:
+  n_components: 3
+  n_neighbors: 30
+  min_dist: 0.1
+  metric: cosine
+  radius: 100
+
+clustering:
+  umap_dims: 10
+  min_cluster_size: 25
+  naming_sample: 8
+
+stars:
+  min_brightness: 0.05
+
+export:
+  initial_load_budget_mb: 3.0
+  goal_shard_size: 500
+
+eval:
+  k: 10
+  long_range_m: 25
+  team_move_min_passes: 8
+  solo_run_min_m: 30
+  solo_run_max_passes: 1
+  rerun_tolerance: 0.01
+  search_precision_target: 0.6
+  showcase_goal_ids: []           # 6 famous goals, filled in M2

@@ -10,3 +10,4 @@ One line per change to a default or to the spec: date · what · from → to · 
 - 2026-12-04 · set_piece_origin · every restart → Corner / Free Kick / Throw-in (+ Penalty, Direct Free Kick, Direct Corner from shot.type) · A long build-up that began with a goal kick or kick-off is open play, not a set-piece goal.
 - 2026-12-04 · is_winning_goal · — → classic winner (team won and score_before_team == opponent's final score) · Exactly one winner per won match, matching "put the team ahead for good".
 - 2026-12-04 · Chain for turnovers · shot only → shooting team's run back to the other team's last on-ball action · StatsBomb sometimes keeps the possession with the team that lost the ball; ~200 goals (counters, solo runs) would otherwise lose their build-up.
+- 2026-12-04 · Non-goal shots · stretch → stays stretch · 11086 goals vs threshold 5000

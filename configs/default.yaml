@@ -91,3 +91,5 @@ eval:
   rerun_tolerance: 0.01
   search_precision_target: 0.6
   showcase_goal_ids: []           # 6 famous goals, filled in M2
+  showcase_neighbours: 5          # neighbours drawn per showcase goal
+  figure_dpi: 120                 # keeps each committed PNG well under 200 KB

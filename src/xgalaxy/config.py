@@ -116,6 +116,8 @@ class EvalConfig(_Section):
     rerun_tolerance: float
     search_precision_target: float
     showcase_goal_ids: list[str]
+    showcase_neighbours: int
+    figure_dpi: int
 
 
 class Config(_Section):

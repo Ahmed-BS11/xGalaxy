@@ -1,0 +1,11 @@
+// The page-side test handle (src/scene/testHooks.tsx), as seen from e2e code.
+interface Window {
+  __xgalaxy?: {
+    ready: boolean;
+    nGoals: number;
+    starScreen(row: number): { x: number; y: number } | null;
+    neighborSegments(): number;
+    fps(): number;
+    rowOf(goalId: string): number;
+  };
+}

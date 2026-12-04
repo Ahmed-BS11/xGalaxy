@@ -9,3 +9,6 @@ node_modules/
 web/dist/
 .DS_Store
 .coverage 
+
+# Full-data web bundle: rebuilt by `xgalaxy export`, too large for git.
+web/public/data/

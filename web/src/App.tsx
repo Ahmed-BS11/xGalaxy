@@ -10,6 +10,7 @@ import { formatLink, parseLink } from "./state/deepLink";
 import { useApp } from "./state/store";
 import { FiltersPanel } from "./ui/Filters";
 import { HoverCard } from "./ui/HoverCard";
+import { SearchBar } from "./ui/SearchBar";
 import { SidePanel } from "./ui/SidePanel";
 
 const params = new URLSearchParams(window.location.search);
@@ -84,6 +85,7 @@ export function App() {
             {bundle.manifest.n_goals.toLocaleString()} goals · {bundle.meta.constellations.length} constellations
           </span>
         </button>
+        <SearchBar bundle={bundle} />
       </header>
       <FiltersPanel bundle={bundle} />
       <footer className="legend muted">

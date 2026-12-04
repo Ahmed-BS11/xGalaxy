@@ -22,9 +22,20 @@ def test_config_command_prints_resolved_config():
     assert json.loads(result.output)["neighbors"]["k"] == 7
 
 
-@pytest.mark.parametrize("stage", ["embed", "project", "export", "eval"])
+@pytest.mark.parametrize("stage", ["project", "export", "eval"])
 def test_unbuilt_stages_exit_with_code_2(stage):
     result = runner.invoke(app, [stage])
+    assert result.exit_code == 2
+
+
+def test_embed_view_not_built_yet_exits_with_code_2(monkeypatch):
+    from xgalaxy import cli
+
+    def missing(name):
+        raise ModuleNotFoundError(name=name)
+
+    monkeypatch.setattr(cli.importlib, "import_module", missing)
+    result = runner.invoke(app, ["embed", "--view", "geometry"])
     assert result.exit_code == 2
 
 

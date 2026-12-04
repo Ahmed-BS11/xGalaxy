@@ -9,7 +9,7 @@ import pytest
 
 from xgalaxy.config import Config, load_config
 from xgalaxy.transform import io, raw
-from xgalaxy.transform.chain import set_piece_origin
+from xgalaxy.transform.chain import select_chain, set_piece_origin
 from xgalaxy.transform.gold import TABLE_FILES, build_gold, game_state
 from xgalaxy.transform.schemas import GOLD_TABLES, GoalCard
 
@@ -299,3 +299,29 @@ def test_skip_and_force(built: tuple[Config, dict[str, int]]) -> None:
     assert build_gold(cfg, FIXTURE) == counts
     assert goals_path.stat().st_mtime_ns == mtime
     assert build_gold(cfg, FIXTURE, force=True) == counts
+
+
+def test_turnover_inside_opponent_possession_keeps_the_run() -> None:
+    def ev(i: int, kind: str, team: str) -> dict[str, object]:
+        return {
+            "id": f"e{i}",
+            "index": i,
+            "period": 1,
+            "possession": 7,
+            "timestamp": f"00:10:{i:02d}.000",
+            "type": {"name": kind},
+            "team": {"name": team},
+            "possession_team": {"name": "Spain"},
+        }
+
+    events = [
+        ev(1, "Pass", "Spain"),
+        ev(2, "Ball Receipt*", "Spain"),
+        ev(3, "Pressure", "Morocco"),
+        ev(4, "Dribble", "Morocco"),
+        ev(5, "Duel", "Spain"),
+        ev(6, "Carry", "Morocco"),
+        ev(7, "Shot", "Morocco"),
+    ]
+    chain = select_chain(events, events[-1], ["Pass", "Carry", "Dribble", "Shot"], 25, 60)
+    assert [e["id"] for e in chain] == ["e4", "e6", "e7"]

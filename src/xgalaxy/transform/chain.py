@@ -82,6 +82,31 @@ def set_piece_origin(shot: RawEvent, first_chain_event: RawEvent) -> str | None:
     return _PLAY_PATTERN_ORIGIN.get(play_pattern or "")
 
 
+# On-ball event types: one by the other team ends the scoring team's turnover run.
+_ON_BALL_TYPES = frozenset({"Pass", "Carry", "Dribble", "Shot", "Ball Receipt*"})
+
+
+def _turnover_run(
+    possession: Sequence[RawEvent], shot_team: str | None, event_types: Sequence[str]
+) -> list[RawEvent]:
+    """The shooting team's own run inside a possession credited to the other team.
+
+    StatsBomb sometimes keeps a possession with team A after team B wins the ball and
+    scores quickly (e.g. a 40 m solo run after a dispossession). Walking back from the
+    shot, keep the shooting team's chain events until the other team's last on-ball
+    action; their pressures or duels in between do not break the run.
+    """
+    run: list[RawEvent] = []
+    for event in reversed(possession):
+        team = nested_name(event, "team")
+        kind = nested_name(event, "type")
+        if team != shot_team and kind in _ON_BALL_TYPES:
+            break
+        if team == shot_team and kind in event_types:
+            run.append(event)
+    return run[::-1]
+
+
 def select_chain(
     events: Sequence[RawEvent],
     shot: RawEvent,
@@ -95,24 +120,32 @@ def select_chain(
     kept when they share the shot's possession and period, belong to the shot's team
     (StatsBomb's possession_team; we also require event team == possession_team so a
     defender's touch inside the possession never enters the path), have a type in
-    `event_types` and come no later than the shot. Then only the last `max_events`
-    remain, and any event more than `max_seconds` before the shot is dropped.
+    `event_types` and come no later than the shot. When the shooting team is not the
+    possession team (a turnover StatsBomb did not split), see `_turnover_run`. Then
+    only the last `max_events` remain, and any event more than `max_seconds` before
+    the shot is dropped.
     """
     shot_index = shot["index"]
     shot_ts = timestamp_seconds(shot["timestamp"])
-    kept = [
+    shot_team = nested_name(shot, "team")
+    in_possession = [
         e
         for e in events
         if e["index"] <= shot_index
         and e.get("possession") == shot["possession"]
         and e["period"] == shot["period"]
-        and nested_name(e, "team") == nested_name(shot, "team")
-        and nested_name(e, "team") == nested_name(e, "possession_team")
-        and nested_name(e, "type") in event_types
     ]
+    if shot_team == nested_name(shot, "possession_team"):
+        kept = [
+            e
+            for e in in_possession
+            if nested_name(e, "team") == shot_team
+            and nested_name(e, "possession_team") == shot_team
+            and nested_name(e, "type") in event_types
+        ]
+    else:
+        kept = _turnover_run(in_possession, shot_team, event_types)
     if not kept or kept[-1]["id"] != shot["id"]:
-        # The shot's own team can differ from possession_team in rare StatsBomb
-        # edge cases; a chain must still end at the shot.
         logger.warning("shot %s not in its own possession chain; using shot only", shot["id"])
         kept = [shot]
     kept = kept[-max_events:]

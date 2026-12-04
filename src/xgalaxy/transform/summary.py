@@ -33,7 +33,6 @@ class CompetitionSummary(_Frozen):
     """Goal counts for one competition, across all of its seasons."""
 
     competition: str
-    competition_gender: str
     seasons: int
     matches: int
     goals: int
@@ -65,10 +64,9 @@ def summarize(goals: pl.DataFrame, cfg: Config) -> DataSummary:
     """Compute the data summary from a frame that follows the `Goal` contract."""
     total = goals.height
     per_comp = (
-        # Group by name and gender together: a name alone could in principle be
-        # shared by a men's and a women's competition, and the report should
-        # not silently merge them.
-        goals.group_by("competition", "competition_gender")
+        # Group by id as well as name so two competitions sharing a display name
+        # are never silently merged.
+        goals.group_by("competition_id", "competition")
         .agg(
             pl.col("season_id").n_unique().alias("seasons"),
             pl.col("match_id").n_unique().alias("matches"),
@@ -77,12 +75,11 @@ def summarize(goals: pl.DataFrame, cfg: Config) -> DataSummary:
             pl.col("is_penalty").sum().alias("n_penalty"),
         )
         # Tie-break on name so the order (and thus the Markdown) is deterministic.
-        .sort(["goals", "competition", "competition_gender"], descending=[True, False, False])
+        .sort(["goals", "competition", "competition_id"], descending=[True, False, False])
     )
     competitions = [
         CompetitionSummary(
             competition=row["competition"],
-            competition_gender=row["competition_gender"],
             seasons=row["seasons"],
             matches=row["matches"],
             goals=row["goals"],
@@ -130,11 +127,11 @@ def render_markdown(summary: DataSummary) -> str:
         "",
         "## Goals per competition",
         "",
-        "| Competition | Gender | Seasons | Matches | Goals | % 360 | % penalties |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        "| Competition | Seasons | Matches | Goals | % 360 | % penalties |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     lines += [
-        f"| {c.competition} | {c.competition_gender} | {c.seasons} | {c.matches:,} "
+        f"| {c.competition} | {c.seasons} | {c.matches:,} "
         f"| {c.goals:,} | {c.pct_360:.1f}% | {c.pct_penalty:.1f}% |"
         for c in summary.competitions
     ]

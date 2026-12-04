@@ -55,7 +55,7 @@ def _goal(**overrides) -> Goal:
     return Goal(**values)
 
 
-WSL = dict(competition_id=37, competition="FA Women's Super League", competition_gender="female")
+PL = dict(competition_id=2, competition="Premier League")
 
 
 def _goals() -> pl.DataFrame:
@@ -63,10 +63,10 @@ def _goals() -> pl.DataFrame:
         # Euro: 2 seasons, 2 matches, 2 goals, both with 360, one penalty.
         _goal(goal_id="e1", match_id=1, season_id=43, is_penalty=True),
         _goal(goal_id="e2", match_id=2, season_id=244, season="2024"),
-        # WSL: 1 season, 2 matches, 3 goals, none with 360, one penalty.
-        _goal(goal_id="w1", match_id=10, season_id=90, has_360=False, **WSL),
-        _goal(goal_id="w2", match_id=10, season_id=90, has_360=False, **WSL),
-        _goal(goal_id="w3", match_id=11, season_id=90, has_360=False, is_penalty=True, **WSL),
+        # Premier League: 1 season, 2 matches, 3 goals, none with 360, one penalty.
+        _goal(goal_id="w1", match_id=10, season_id=90, has_360=False, **PL),
+        _goal(goal_id="w2", match_id=10, season_id=90, has_360=False, **PL),
+        _goal(goal_id="w3", match_id=11, season_id=90, has_360=False, is_penalty=True, **PL),
         # World Cup: 1 goal.
         _goal(goal_id="c1", match_id=20, competition_id=43, competition="FIFA World Cup"),
     ]
@@ -92,14 +92,14 @@ def test_counts_and_percentages(cfg):
 def test_per_competition_rows_sorted_by_goals(cfg):
     comps = summarize(_goals(), cfg).competitions
     assert [c.competition for c in comps] == [
-        "FA Women's Super League",
+        "Premier League",
         "UEFA Euro",
         "FIFA World Cup",
     ]
-    wsl, euro, wc = comps
-    assert (wsl.competition_gender, wsl.seasons, wsl.matches, wsl.goals) == ("female", 1, 2, 3)
-    assert wsl.pct_360 == 0.0
-    assert wsl.pct_penalty == pytest.approx(100 / 3)
+    prem, euro, wc = comps
+    assert (prem.seasons, prem.matches, prem.goals) == (1, 2, 3)
+    assert prem.pct_360 == 0.0
+    assert prem.pct_penalty == pytest.approx(100 / 3)
     assert (euro.seasons, euro.matches, euro.goals) == (2, 2, 2)
     assert euro.pct_360 == 100.0
     assert euro.pct_penalty == 50.0
@@ -146,7 +146,7 @@ def test_markdown_has_required_stats(cfg):
     assert "**Matches:** 5" in md
     assert "**Competitions:** 3" in md
     assert "## Goals per competition" in md
-    assert "| FA Women's Super League | female | 1 | 2 | 3 | 0.0% | 33.3% |" in md
+    assert "| Premier League | 1 | 2 | 3 | 0.0% | 33.3% |" in md
     assert "## Scope decision" in md
     assert str(cfg.source.commit) in md
 

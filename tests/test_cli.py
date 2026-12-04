@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
@@ -21,7 +22,40 @@ def test_config_command_prints_resolved_config():
     assert json.loads(result.output)["neighbors"]["k"] == 7
 
 
-@pytest.mark.parametrize("stage", ["ingest", "build-gold", "embed", "project", "export", "eval"])
+@pytest.mark.parametrize("stage", ["embed", "project", "export", "eval"])
 def test_unbuilt_stages_exit_with_code_2(stage):
     result = runner.invoke(app, [stage])
     assert result.exit_code == 2
+
+
+FIXTURE = Path(__file__).parent / "fixtures" / "statsbomb"
+
+
+def test_ingest_and_build_gold_on_fixture(tmp_path):
+    decisions = tmp_path / "decisions.md"
+    decisions.write_text("# Decisions log\n")
+    overrides = [
+        "--set",
+        f"paths.data_dir={tmp_path / 'data'}",
+        "--set",
+        f"paths.reports_dir={tmp_path / 'reports'}",
+        "--set",
+        f"paths.decisions_md={decisions}",
+    ]
+    result = runner.invoke(app, ["ingest", "--source-dir", str(FIXTURE), *overrides])
+    assert result.exit_code == 0, result.output
+    result = runner.invoke(app, ["build-gold", *overrides])
+    assert result.exit_code == 0, result.output
+    for table in ["goals", "goal_chain", "goal_freeze", "goal_cards"]:
+        assert (tmp_path / "data" / "gold" / f"{table}.parquet").exists()
+    assert (tmp_path / "reports" / "data_summary.md").exists()
+    assert decisions.read_text().count("Non-goal shots") == 1
+    # rerun: idempotent, decision logged once
+    result = runner.invoke(app, ["build-gold", *overrides])
+    assert result.exit_code == 0, result.output
+    assert decisions.read_text().count("Non-goal shots") == 1
+
+
+def test_build_gold_without_bronze_fails(tmp_path):
+    result = runner.invoke(app, ["build-gold", "--set", f"paths.data_dir={tmp_path}"])
+    assert result.exit_code != 0

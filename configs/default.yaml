@@ -9,6 +9,7 @@ paths:
   reports_dir: reports
   eval_dir: eval
   highlights_csv: curation/highlights.csv
+  decisions_md: docs/decisions.md
 
 source:
   repo_url: https://github.com/statsbomb/open-data.git

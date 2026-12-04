@@ -26,6 +26,7 @@ class PathsConfig(_Section):
     reports_dir: Path
     eval_dir: Path
     highlights_csv: Path
+    decisions_md: Path
 
 
 class SourceConfig(_Section):

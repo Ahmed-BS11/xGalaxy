@@ -17,8 +17,16 @@ function norm(a: Vec3): Vec3 {
   return l > 1e-9 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 0, 1];
 }
 
-/** Bounding sphere (centroid + max distance) of the given rows. */
-export function boundingSphere(positions: Float32Array, rows: readonly number[]): { center: Vec3; radius: number } {
+/**
+ * Centroid of the given rows and the distance from it that covers `quantile` of
+ * them (1 = every row, the true bounding sphere). A quantile below 1 keeps a few
+ * far-flung results from zooming the camera out to the whole sky.
+ */
+export function boundingSphere(
+  positions: Float32Array,
+  rows: readonly number[],
+  quantile = 1,
+): { center: Vec3; radius: number } {
   if (rows.length === 0) return { center: [0, 0, 0], radius: 0 };
   const c: Vec3 = [0, 0, 0];
   for (const r of rows) {
@@ -29,13 +37,10 @@ export function boundingSphere(positions: Float32Array, rows: readonly number[])
   c[0] /= rows.length;
   c[1] /= rows.length;
   c[2] /= rows.length;
-  let radius = 0;
-  for (const r of rows) {
-    radius = Math.max(
-      radius,
-      Math.hypot(positions[r * 3]! - c[0], positions[r * 3 + 1]! - c[1], positions[r * 3 + 2]! - c[2]),
-    );
-  }
+  const d = rows
+    .map((r) => Math.hypot(positions[r * 3]! - c[0], positions[r * 3 + 1]! - c[1], positions[r * 3 + 2]! - c[2]))
+    .sort((a, b) => a - b);
+  const radius = d[Math.min(d.length - 1, Math.ceil(quantile * d.length) - 1)] ?? 0;
   return { center: c, radius };
 }
 

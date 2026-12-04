@@ -60,6 +60,8 @@ export const SETTINGS = {
     homeMargin: 1.8,
     /** Distance kept from a star after clicking it. */
     focusDistance: 22,
+    /** Framing a result set fits this share of it, so a few outliers do not zoom out to the whole sky. */
+    frameQuantile: 0.8,
     tweenMs: 900,
   },
   labels: {

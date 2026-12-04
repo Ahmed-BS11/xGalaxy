@@ -56,7 +56,7 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
     } else {
       const rows = request.kind === "star" ? [request.row] : request.rows;
       if (rows.length === 0) return;
-      const { center, radius } = boundingSphere(bundle.positions, rows);
+      const { center, radius } = boundingSphere(bundle.positions, rows, SETTINGS.camera.frameQuantile);
       to = framePose(from.position, center, radius, fov, focusDistance);
     }
     tween.current = { from, to, start: performance.now() };

@@ -2,7 +2,8 @@
 
 :root {
   --bg: #03040a;
-  --panel: rgba(12, 16, 30, 0.82);
+  /* Opaque enough to read over the sky without backdrop blur, which forces a costly re-composite of the WebGL canvas every frame. */
+  --panel: rgba(12, 16, 30, 0.9);
   --panel-strong: rgba(14, 19, 36, 0.95);
   --line: rgba(150, 170, 220, 0.16);
   --text: #e8ecf6;
@@ -260,8 +261,13 @@ button:focus-visible {
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 2px 6px 2px 4px;
-  backdrop-filter: blur(10px);
   box-shadow: var(--shadow);
+}
+
+/* The clear button is ours; hide the browser's own. */
+.search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .search input {
@@ -300,7 +306,6 @@ button:focus-visible {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  backdrop-filter: blur(10px);
   max-height: 42vh;
   overflow: auto;
   box-shadow: var(--shadow);
@@ -376,7 +381,6 @@ button:focus-visible {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  backdrop-filter: blur(10px);
 }
 
 .filters:not(.open) {
@@ -500,7 +504,6 @@ button:focus-visible {
   overflow-y: auto;
   background: var(--panel-strong);
   border-left: 1px solid var(--line);
-  backdrop-filter: blur(14px);
   padding: 16px 18px 24px;
   box-shadow: var(--shadow);
   animation: slide-in 0.22s ease-out;

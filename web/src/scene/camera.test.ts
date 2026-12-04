@@ -9,6 +9,11 @@ describe("camera framing", () => {
     expect(s.center).toEqual([1, 0, 0]);
     expect(s.radius).toBe(1);
     expect(boundingSphere(pos, []).radius).toBe(0);
+    // With a quantile, the far outlier does not set the radius.
+    const many = Float32Array.from([1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 60]);
+    const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    expect(boundingSphere(many, rows).radius).toBeGreaterThan(50);
+    expect(boundingSphere(many, rows, 0.8).radius).toBeLessThan(10);
   });
 
   it("keeps the viewing direction and fits the sphere in the field of view", () => {

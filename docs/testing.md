@@ -38,3 +38,19 @@ uv run pytest -m slow -s   # prints the min cosine
 - LLM calls are never made in tests: `tests/conftest.py` hides any API key, and the client tests use fake backends.
 - `tests/fixtures/bundle/`: a complete web bundle for the 7 fixture goals, written by the real `project` and `export` stages from synthetic embeddings (`tests/bundle_fixture.py`; regenerate with `uv run python tests/bundle_fixture.py`). The frontend develops against it; `tests/test_bundle_fixture.py` checks it against the contract models and a fresh build.
 - The first UMAP fit in a test run pays a one-time numba compilation (about 10 s); later fits in the same run take milliseconds.
+
+## Web tiers
+
+The site in `web/` has its own tiers. Both run in CI (`web` job in `ci.yml`) against the committed fixture bundle, with no network and no model download.
+
+| Tier | Command (in `web/`) | Needs | When |
+|---|---|---|---|
+| Typecheck | `pnpm typecheck` | Nothing | Every push (CI), before every commit |
+| Unit (vitest) | `pnpm test` | `tests/fixtures/bundle/` read from disk | Every push (CI), before every commit: bundle loader and shard cache, replay timeline math, filters, query parsing and int8 ranking, camera framing, deep links |
+| Initial-load budget | `pnpm build && pnpm budget dist <bundle dir>` | A built site; a bundle (fixture in CI, the full export locally) | Every push (CI) on the fixture; locally on the full bundle before shipping |
+| End-to-end (Playwright) | `pnpm test:e2e` | Chromium (`pnpm exec playwright install chromium`) | Every push (CI), before every commit touching `web/` |
+
+- **E2E setup.** `playwright.config.ts` builds the site and serves it with `vite preview`; `XGALAXY_DATA_DIR=../tests/fixtures/bundle` makes the preview server answer `<base>data/` from the fixture instead of `public/data/`. Requests to any host other than localhost are aborted.
+- **Stubbed search model.** The embedder sits behind `src/search/embedder.ts`; e2e assigns `window.__XGALAXY_EMBEDDER__` before the page loads, so search runs end to end (chips, int8 cosine ranking, xG fallback) without transformers.js.
+- **Reaching stars.** WebGL cannot be targeted by selectors, so `window.__xgalaxy.starScreen(row)` returns a star's screen position and the test moves the real mouse there; hover and click still go through the real raycast. Headless Chromium renders WebGL with SwiftShader (`--enable-unsafe-swiftshader`).
+- **Full bundle, by hand.** Symlink or copy the exported bundle to `web/public/data` (gitignored) and run `pnpm dev`. Dev builds show an fps overlay (`?stats` shows it in production builds); `?stress=100000` adds 100k synthetic stars in dev builds.

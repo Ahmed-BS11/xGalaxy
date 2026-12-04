@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import importlib
 import logging
 from collections.abc import Callable
 from pathlib import Path
@@ -90,8 +91,38 @@ def run_build_gold(cfg: Config, force: bool) -> None:
         logger.info("logged the non-goal-shots scope decision in %s", cfg.paths.decisions_md)
 
 
-def run_embed(cfg: Config, force: bool) -> None:
-    _not_yet("embed", "M2/M3")
+# Each view's runner lives in its own module, `run(cfg, opts) -> None`. Imported
+# lazily so the CLI starts fast and a view that is not built yet only fails when asked.
+EMBED_VIEWS: dict[str, tuple[str, str]] = {
+    "geometry": ("xgalaxy.embed.geometry", "M2"),
+    "semantic": ("xgalaxy.embed.semantic", "M3"),
+}
+
+
+def run_embed(
+    cfg: Config,
+    force: bool,
+    views: list[str] | None = None,
+    limit: int | None = None,
+    dry_run: bool = False,
+) -> None:
+    from xgalaxy.embed.base import EmbedOptions
+
+    opts = EmbedOptions(force=force, limit=limit, dry_run=dry_run)
+    selected = views or list(EMBED_VIEWS)
+    unknown = sorted(set(selected) - set(EMBED_VIEWS))
+    if unknown:
+        raise typer.BadParameter(f"Unknown view(s): {', '.join(unknown)}")
+    for name in selected:
+        module_name, milestone = EMBED_VIEWS[name]
+        try:
+            module = importlib.import_module(module_name)
+        except ModuleNotFoundError as exc:
+            if exc.name != module_name:
+                raise
+            _not_yet(f"embed --view {name}", milestone)
+        logger.info("embedding view %s (%s)", name, opts.model_dump_json())
+        module.run(cfg, opts)
 
 
 def run_project(cfg: Config, force: bool) -> None:
@@ -139,9 +170,22 @@ def build_gold(set_: SetOption = None, force: ForceOption = False) -> None:
 
 
 @app.command()
-def embed(set_: SetOption = None, force: ForceOption = False) -> None:
+def embed(
+    set_: SetOption = None,
+    force: ForceOption = False,
+    view: Annotated[
+        list[str] | None,
+        typer.Option("--view", help="Only these views (geometry, semantic); default all"),
+    ] = None,
+    limit: Annotated[
+        int | None, typer.Option("--limit", help="Only the first N goals (iteration runs)")
+    ] = None,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Estimate LLM tokens and cost; call nothing")
+    ] = False,
+) -> None:
     """Compute the geometry and semantic embedding views."""
-    _run(run_embed, set_, force)
+    _run(lambda cfg, f: run_embed(cfg, f, view, limit, dry_run), set_, force)
 
 
 @app.command()

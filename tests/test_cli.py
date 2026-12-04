@@ -28,6 +28,25 @@ def test_unbuilt_stages_exit_with_code_2(stage):
     assert result.exit_code == 2
 
 
+def test_embed_rejects_unknown_view():
+    result = runner.invoke(app, ["embed", "--view", "nope"])
+    assert result.exit_code != 0
+
+
+def test_embed_passes_flags_to_the_view_runner(monkeypatch):
+    import types
+
+    from xgalaxy import cli
+
+    calls = []
+    fake = types.SimpleNamespace(run=lambda cfg, opts: calls.append(opts))
+    monkeypatch.setattr(cli.importlib, "import_module", lambda name: fake)
+    result = runner.invoke(app, ["embed", "--view", "semantic", "--limit", "50", "--dry-run"])
+    assert result.exit_code == 0, result.output
+    assert len(calls) == 1
+    assert (calls[0].limit, calls[0].dry_run, calls[0].force) == (50, True, False)
+
+
 FIXTURE = Path(__file__).parent / "fixtures" / "statsbomb"
 
 

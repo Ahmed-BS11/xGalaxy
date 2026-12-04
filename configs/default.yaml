@@ -36,6 +36,7 @@ geometry:
   scalar_weight: 0.5
   pca_dims: 32
   cutback_min_x: 114
+  version: g1                     # bump when features or weights change (stored per vector)
 
 semantic:
   embedding_model: jinaai/jina-embeddings-v2-base-en
@@ -45,6 +46,12 @@ semantic:
   description_model: claude-haiku-5-5
   naming_model: claude-haiku-5-5
   batch: true
+  version: s1                     # bump when card text or embedding model changes
+  cache_dir: data/cache/llm       # response cache: goal_id + prompt_version + model
+  max_retries: 5
+  max_output_tokens: 300
+  embed_batch_size: 32
+  cost_approval_usd: 5.0          # a full LLM run estimated above this needs explicit approval
 
 fusion:
   weights:

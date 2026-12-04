@@ -12,3 +12,6 @@ One line per change to a default or to the spec: date · what · from → to · 
 - 2026-12-04 · Chain for turnovers · shot only → shooting team's run back to the other team's last on-ball action · StatsBomb sometimes keeps the possession with the team that lost the ball; ~200 goals (counters, solo runs) would otherwise lose their build-up.
 - 2026-12-04 · Dataset curation · all competitions → curated subset (`curation.competition_genders`) · One consistent set of competitions for the map; bronze keeps the full raw mirror.
 - 2026-12-04 · Non-goal shots · stretch → stays stretch · 7244 goals vs threshold 5000
+- 2026-12-04 · torch build · default (CUDA) → CPU-only wheels from the PyTorch CPU index · The 137M-parameter embedding model runs fine on CPU; CI and fresh clones avoid multi-GB CUDA downloads.
+- 2026-12-04 · transformers · latest → `>=4.44,<5` · jina-embeddings-v2 remote code imports `transformers.onnx`, which transformers 5 removed.
+- 2026-12-04 · Embedding defaults · — → `geometry.version: g1`, `semantic.version: s1`, LLM cache in `data/cache/llm`, 5 retries, 300 output tokens, embed batch 32, $5 approval gate for full LLM runs · Versions are stored per vector so stale embeddings are detectable; the gate keeps bulk spend explicit.

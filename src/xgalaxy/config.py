@@ -56,6 +56,7 @@ class GeometryConfig(_Section):
     scalar_weight: float
     pca_dims: int
     cutback_min_x: float
+    version: str
 
 
 class SemanticConfig(_Section):
@@ -66,6 +67,12 @@ class SemanticConfig(_Section):
     description_model: str
     naming_model: str
     batch: bool
+    version: str
+    cache_dir: Path
+    max_retries: int
+    max_output_tokens: int
+    embed_batch_size: int
+    cost_approval_usd: float
 
 
 class FusionConfig(_Section):

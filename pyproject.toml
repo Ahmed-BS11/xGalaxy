@@ -10,6 +10,18 @@ dependencies = [
     "pydantic>=2.7",
     "pyyaml>=6.0",
     "polars>=1.0",
+    # M2 geometry view
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    "matplotlib>=3.9",
+    # M3 semantic view
+    "anthropic>=0.40",
+    "python-dotenv>=1.0",
+    "sentence-transformers>=3.0",
+    "torch>=2.3",
+    "onnxruntime>=1.18",
+    # jina-embeddings-v2 remote code imports transformers.onnx, removed in transformers 5.
+    "transformers>=4.44,<5",
 ]
 
 [project.scripts]
@@ -22,6 +34,15 @@ dev = [
     "types-pyyaml>=6.0",
     "pytest-cov>=7.1.0",
 ]
+
+# CPU-only torch: the embedding model is small and CI must not download CUDA wheels.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]

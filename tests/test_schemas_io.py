@@ -134,11 +134,11 @@ def test_card_json_roundtrip():
 
 def test_raw_reader_on_fixture():
     matches = list(raw.iter_matches(FIXTURE))
-    assert {m["match_id"] for m in matches} == {3795506, 3930166, 3835320}
-    events = raw.load_events(FIXTURE, 3835320)
+    assert {m["match_id"] for m in matches} == {3795506, 3930166, 3857267}
+    events = raw.load_events(FIXTURE, 3857267)
     assert [e["index"] for e in events] == sorted(e["index"] for e in events)
     assert raw.load_three_sixty(FIXTURE, 3930166) is None
-    assert raw.load_three_sixty(FIXTURE, 3835320)
+    assert raw.load_three_sixty(FIXTURE, 3857267)
     assert raw.timestamp_seconds("00:09:21.989") == pytest.approx(561.989)
 
 
@@ -146,3 +146,8 @@ def test_malformed_three_sixty_is_treated_as_missing(tmp_path):
     (tmp_path / "three-sixty").mkdir()
     (tmp_path / "three-sixty" / "1.json").write_text('[{"event_uuid": "a"')
     assert raw.load_three_sixty(tmp_path, 1) is None
+
+
+def test_iter_matches_applies_curation_filter():
+    assert len(list(raw.iter_matches(FIXTURE, ["male"]))) == 3
+    assert list(raw.iter_matches(FIXTURE, [])) == []

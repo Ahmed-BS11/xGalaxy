@@ -125,7 +125,8 @@ def build_silver(cfg: Config, source_root: Path, force: bool = False) -> int:
     """
     rows_written = 0
     n_written = n_skipped = 0
-    for n_seen, match in enumerate(raw.iter_matches(source_root), start=1):
+    matches = raw.iter_matches(source_root, cfg.curation.competition_genders)
+    for n_seen, match in enumerate(matches, start=1):
         match_id = int(match["match_id"])
         competition_id = int(match["competition"]["competition_id"])
         season_id = int(match["season"]["season_id"])

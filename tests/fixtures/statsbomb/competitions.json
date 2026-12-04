@@ -28,17 +28,17 @@
     "match_available": "2026-05-10T12:59:26.302088"
   },
   {
-    "competition_id": 53,
+    "competition_id": 43,
     "season_id": 106,
-    "country_name": "Europe",
-    "competition_name": "UEFA Women's Euro",
-    "competition_gender": "female",
+    "country_name": "International",
+    "competition_name": "FIFA World Cup",
+    "competition_gender": "male",
     "competition_youth": false,
     "competition_international": true,
     "season_name": "2022",
-    "match_updated": "2026-05-05T03:03:04.199896",
-    "match_updated_360": "2026-05-05T03:05:32.480837",
-    "match_available_360": "2026-05-05T03:05:32.480837",
-    "match_available": "2026-05-05T03:03:04.199896"
+    "match_updated": "2026-05-04T01:48:57.914346",
+    "match_updated_360": "2026-05-04T01:53:40.309717",
+    "match_available_360": "2026-05-04T01:53:40.309717",
+    "match_available": "2026-05-04T01:48:57.914346"
   }
 ]

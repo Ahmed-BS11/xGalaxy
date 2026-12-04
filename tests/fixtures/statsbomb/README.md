@@ -17,7 +17,7 @@ upstream layout so the ingest code can point at this directory in place of a rea
 |---|---|---|---|---|---|---|
 | 3795506 | UEFA Euro (55) | 2020 (43) | Italy v England, Final, 2021-07-11 | 1-1 (Italy won 3-2 on pens) | 2 | shootout, has_360 |
 | 3930166 | UEFA Euro (55) | 2024 (282) | Portugal v Czech Republic, Group Stage, 2024-06-18 | 2-1 | 3 (2 open play + 1 own goal) | own goal, no 360 |
-| 3835320 | UEFA Women's Euro (53) | 2022 (106) | Norway Women's v Northern Ireland W, Group Stage, 2022-07-07 | 4-1 | 5 | women's, penalty, has_360 |
+| 3857267 | FIFA World Cup (43) | 2022 (106) | Ecuador v Senegal, Group Stage, 2022-11-29 | 1-2 | 3 | in-game penalty, corner and free-kick goals, has_360 |
 
 ### Why each was chosen
 
@@ -29,10 +29,10 @@ upstream layout so the ingest code can point at this directory in place of a rea
    Shot event for it. There are also 2 open-play goals (Provod 61', Conceição 90+1').
    360 data exists upstream, but it is left out here to keep the fixture under about
    25 MB. That also gives the tests a match with no 360 file.
-3. **3835320, Norway 4-1 Northern Ireland (Women's Euro 2022).** Women's match
-   (`competition_gender` = female). It has a normal-time penalty (Graham Hansen 30',
-   `shot.type` = Penalty, period 1), a direct free-kick goal (Reiten 53') and 3 open-play
-   goals. The 360 file has 2854 frames, and every `event_uuid` matches an event.
+3. **3857267, Ecuador 1-2 Senegal (World Cup 2022).** A normal-time penalty opens the
+   scoring (Sarr 43', `shot.type` = Penalty, no shot freeze-frame), Ecuador equalise from a
+   corner (Caicedo 66') and Senegal win it from a free-kick move (Koulibaly 69'), so the
+   match covers opener, equaliser and go-ahead winner states. It has 360 data.
 
 ## Licence
 

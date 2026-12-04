@@ -248,7 +248,7 @@ def build_gold(cfg: Config, source_root: Path, force: bool = False) -> dict[str,
     # compared with holding every Pydantic row of the dataset.
     frames: dict[str, list[pl.DataFrame]] = {name: [] for name in TABLE_FILES}
     n_matches = 0
-    for match in raw.iter_matches(source_root):
+    for match in raw.iter_matches(source_root, cfg.curation.competition_genders):
         match_id = int(match["match_id"])
         events = raw.load_events(source_root, match_id)
         three_sixty = raw.load_three_sixty(source_root, match_id)

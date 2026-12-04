@@ -36,6 +36,10 @@ class SourceConfig(_Section):
     sparse_paths: list[str]
 
 
+class CurationConfig(_Section):
+    competition_genders: list[str]
+
+
 class ExtractionConfig(_Section):
     chain_event_types: list[str]
     max_chain_events: int
@@ -110,6 +114,7 @@ class Config(_Section):
     seed: int
     paths: PathsConfig
     source: SourceConfig
+    curation: CurationConfig
     extraction: ExtractionConfig
     geometry: GeometryConfig
     semantic: SemanticConfig

@@ -14,7 +14,7 @@ from xgalaxy.transform.gold import TABLE_FILES, build_gold, game_state
 from xgalaxy.transform.schemas import GOLD_TABLES, GoalCard
 
 FIXTURE = Path(__file__).parent / "fixtures" / "statsbomb"
-FINAL, PORTUGAL_CZECH, NORWAY_NI = 3795506, 3930166, 3835320
+FINAL, PORTUGAL_CZECH, ECUADOR_SENEGAL = 3795506, 3930166, 3857267
 
 
 def _build(tmp_path: Path, **overrides: object) -> tuple[Config, dict[str, int]]:
@@ -45,10 +45,10 @@ def tables(built: tuple[Config, dict[str, int]]) -> dict[str, pl.DataFrame]:
 def test_goal_counts(built: tuple[Config, dict[str, int]], tables: dict[str, pl.DataFrame]) -> None:
     _, counts = built
     goals = tables["goals"]
-    assert counts["goals"] == goals.height == 9
-    assert counts["goal_cards"] == 9
+    assert counts["goals"] == goals.height == 7
+    assert counts["goal_cards"] == 7
     per_match = dict(goals.group_by("match_id").len().iter_rows())
-    assert per_match == {FINAL: 2, PORTUGAL_CZECH: 2, NORWAY_NI: 5}
+    assert per_match == {FINAL: 2, PORTUGAL_CZECH: 2, ECUADOR_SENEGAL: 3}
     assert set(goals["goal_id"]) == set(tables["goal_cards"]["goal_id"])
     assert goals["goal_id"].is_unique().all()
 
@@ -90,18 +90,13 @@ def test_own_goal_excluded_but_counted_in_score(tables: dict[str, pl.DataFrame])
 
 
 def test_score_states_and_single_winner(tables: dict[str, pl.DataFrame]) -> None:
-    goals = tables["goals"].filter(pl.col("match_id") == NORWAY_NI).sort("period", "minute")
-    assert goals["game_state"].to_list() == [
-        "opener",
-        "extends lead",
-        "extends lead",
-        "pulls one back",
-        "extends lead",
-    ]
-    # Norway won 4-1: the 2nd goal (Maanum 12') put them ahead for good.
+    goals = tables["goals"].filter(pl.col("match_id") == ECUADOR_SENEGAL).sort("period", "minute")
+    assert goals["team"].to_list() == ["Senegal", "Ecuador", "Senegal"]
+    assert goals["game_state"].to_list() == ["opener", "equaliser", "go-ahead"]
+    # Senegal won 2-1: Koulibaly 69' put them ahead for good.
     winners = goals.filter("is_winning_goal")
-    assert winners["player"].to_list() == ["Frida Maanum"]
-    assert tables["goals"]["is_winning_goal"].sum() == 2  # Maanum + Conceição
+    assert winners["player"].to_list() == ["Kalidou Koulibaly"]
+    assert tables["goals"]["is_winning_goal"].sum() == 2  # Koulibaly + Conceição
 
 
 def test_game_state_rule() -> None:
@@ -114,12 +109,10 @@ def test_game_state_rule() -> None:
 
 def test_match_metadata(tables: dict[str, pl.DataFrame]) -> None:
     goals = tables["goals"]
-    women = goals.filter(pl.col("match_id") == NORWAY_NI)
-    assert set(women["competition_gender"]) == {"female"}
-    assert set(women["competition"]) == {"UEFA Women's Euro"}
-    assert set(women["season"]) == {"2022"}
-    men = goals.filter(pl.col("match_id") != NORWAY_NI)
-    assert set(men["competition_gender"]) == {"male"}
+    world_cup = goals.filter(pl.col("match_id") == ECUADOR_SENEGAL)
+    assert set(world_cup["competition"]) == {"FIFA World Cup"}
+    assert set(world_cup["season"]) == {"2022"}
+    assert set(world_cup["competition_stage"]) == {"Group Stage"}
     final = goals.filter(pl.col("match_id") == FINAL)
     assert set(final["competition_stage"]) == {"Final"}
     assert set(final["date"].cast(pl.String)) == {"2021-07-11"}
@@ -131,25 +124,24 @@ def test_match_metadata(tables: dict[str, pl.DataFrame]) -> None:
 
 def test_penalty_and_360_flags(tables: dict[str, pl.DataFrame]) -> None:
     goals = tables["goals"]
-    norway = goals.filter(pl.col("match_id") == NORWAY_NI)
-    assert norway["is_penalty"].sum() == 1
-    penalty = norway.filter("is_penalty").row(0, named=True)
-    assert penalty["player"] == "Caroline Graham Hansen"
+    world_cup = goals.filter(pl.col("match_id") == ECUADOR_SENEGAL)
+    assert world_cup["is_penalty"].sum() == 1
+    penalty = world_cup.filter("is_penalty").row(0, named=True)
+    assert penalty["player"] == "Ismaïla Sarr"
     assert penalty["shot_type"] == "Penalty" and penalty["set_piece_origin"] == "Penalty"
     assert goals["is_penalty"].sum() == 1
-    assert norway["has_360"].all()
+    assert world_cup["has_360"].all()
     assert goals.filter(pl.col("match_id") == FINAL)["has_360"].all()
     assert not goals.filter(pl.col("match_id") == PORTUGAL_CZECH)["has_360"].any()
 
 
 def test_set_piece_origin(tables: dict[str, pl.DataFrame]) -> None:
     origin = dict(tables["goals"].select("player", "set_piece_origin").iter_rows())
-    assert origin["Guro Reiten"] == "Direct Free Kick"  # shot.type Free Kick
+    assert origin["Ismaïla Sarr"] == "Penalty"  # shot.type Penalty
     assert origin["Leonardo Bonucci"] == "Corner"
-    assert origin["Julie Nelson"] == "Corner"
-    assert origin["Julie Blakstad"] == "Throw-in"
+    assert origin["Moisés Isaac Caicedo Corozo"] == "Corner"
+    assert origin["Kalidou Koulibaly"] == "Free Kick"
     assert origin["Luke Shaw"] is None  # Regular Play
-    assert origin["Frida Maanum"] is None
     # goal kicks and kick-offs are open play (docs/decisions.md)
     goals = tables["goals"]
     from_goal_kick = goals.filter(goals["play_pattern"].is_in(["From Goal Kick", "From Kick Off"]))
@@ -186,7 +178,7 @@ def test_goal_geometry(tables: dict[str, pl.DataFrame]) -> None:
 
 
 def _check_chains(goals: pl.DataFrame, chain: pl.DataFrame) -> None:
-    matches = (FINAL, PORTUGAL_CZECH, NORWAY_NI)
+    matches = (FINAL, PORTUGAL_CZECH, ECUADOR_SENEGAL)
     events_by_id = {e["id"]: e for mid in matches for e in raw.load_events(FIXTURE, mid)}
     for goal_id in goals["goal_id"]:
         steps = chain.filter(pl.col("goal_id") == goal_id).sort("seq")
@@ -232,7 +224,7 @@ def test_chain_caps(tmp_path: Path) -> None:
     gold = io.layer_dir(cfg, "gold")
     chain = io.read_table(gold / "goal_chain.parquet", GOLD_TABLES["goal_chain"])
     goals = io.read_table(gold / "goals.parquet", GOLD_TABLES["goals"])
-    assert counts["goals"] == 9
+    assert counts["goals"] == 7
     assert chain.group_by("goal_id").len()["len"].max() <= 3
     assert chain["t_offset_s"].min() >= -5
     _check_chains(goals, chain)
@@ -262,9 +254,9 @@ def test_freeze_frames(tables: dict[str, pl.DataFrame]) -> None:
     penalty_rows = freeze.filter(pl.col("goal_id") == penalty_id)
     assert set(penalty_rows["source"]) == {"360"}
     # Open-play shot freeze-frames include the opposing keeper.
-    reiten_id = goals.filter(pl.col("player") == "Guro Reiten")["goal_id"].item()
-    reiten = shot_rows.filter(pl.col("goal_id") == reiten_id)
-    assert reiten.filter(pl.col("keeper") & ~pl.col("teammate")).height == 1
+    koulibaly_id = goals.filter(pl.col("player") == "Kalidou Koulibaly")["goal_id"].item()
+    koulibaly = shot_rows.filter(pl.col("goal_id") == koulibaly_id)
+    assert koulibaly.filter(pl.col("keeper") & ~pl.col("teammate")).height == 1
 
 
 # ---------------------------------------------------------------- cards

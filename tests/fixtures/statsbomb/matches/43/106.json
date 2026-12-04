@@ -1,0 +1,92 @@
+[
+  {
+    "match_id": 3857267,
+    "match_date": "2022-11-29",
+    "kick_off": "15:00:00.000",
+    "competition": {
+      "competition_id": 43,
+      "country_name": "International",
+      "competition_name": "FIFA World Cup"
+    },
+    "season": {
+      "season_id": 106,
+      "season_name": "2022"
+    },
+    "home_team": {
+      "home_team_id": 3565,
+      "home_team_name": "Ecuador",
+      "home_team_gender": "male",
+      "home_team_group": "A",
+      "country": {
+        "id": 65,
+        "name": "Ecuador"
+      },
+      "managers": [
+        {
+          "id": 2881,
+          "name": "Gustavo Julio Alfaro",
+          "nickname": "Gustavo Alfaro",
+          "dob": "1962-08-14",
+          "country": {
+            "id": 11,
+            "name": "Argentina"
+          }
+        }
+      ]
+    },
+    "away_team": {
+      "away_team_id": 787,
+      "away_team_name": "Senegal",
+      "away_team_gender": "male",
+      "away_team_group": "A",
+      "country": {
+        "id": 202,
+        "name": "Senegal"
+      },
+      "managers": [
+        {
+          "id": 635,
+          "name": "Aliou Cissé",
+          "nickname": null,
+          "dob": "1976-03-24",
+          "country": {
+            "id": 202,
+            "name": "Senegal"
+          }
+        }
+      ]
+    },
+    "home_score": 1,
+    "away_score": 2,
+    "match_status": "available",
+    "match_status_360": "available",
+    "last_updated": "2026-05-04T01:48:57.914346",
+    "last_updated_360": "2026-05-04T01:53:40.309717",
+    "metadata": {
+      "data_version": "1.1.0",
+      "shot_fidelity_version": "2",
+      "xy_fidelity_version": "2"
+    },
+    "match_week": 3,
+    "competition_stage": {
+      "id": 10,
+      "name": "Group Stage"
+    },
+    "stadium": {
+      "id": 1000253,
+      "name": "Sheikh Khalifa International Stadium",
+      "country": {
+        "id": 185,
+        "name": "Qatar"
+      }
+    },
+    "referee": {
+      "id": 76,
+      "name": "Clément Turpin",
+      "country": {
+        "id": 78,
+        "name": "France"
+      }
+    }
+  }
+]

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -29,12 +29,32 @@ def load_competitions(root: Path) -> list[dict[str, Any]]:
     return list(_load(root / "competitions.json"))
 
 
-def iter_matches(root: Path) -> Iterator[RawMatch]:
-    """Every match row that also has an events file, in a stable order."""
+def match_gender(match: RawMatch, competitions: list[dict[str, Any]]) -> str | None:
+    """Competition gender of a match: from the match row, else competitions.json."""
+    gender = match.get("home_team", {}).get("home_team_gender")
+    if gender:
+        return str(gender)
+    key = (match["competition"]["competition_id"], match["season"]["season_id"])
+    for c in competitions:
+        if (c["competition_id"], c["season_id"]) == key:
+            return str(c["competition_gender"])
+    return None
+
+
+def iter_matches(root: Path, genders: Collection[str] | None = None) -> Iterator[RawMatch]:
+    """Every match row that also has an events file, in a stable order.
+
+    `genders` restricts the matches to the curated competitions (config
+    `curation.competition_genders`); None keeps every match.
+    """
+    competitions = load_competitions(root) if genders is not None else []
     for path in sorted((root / "matches").glob("*/*.json")):
         for match in sorted(_load(path), key=lambda m: m["match_id"]):
-            if (root / "events" / f"{match['match_id']}.json").exists():
-                yield match
+            if not (root / "events" / f"{match['match_id']}.json").exists():
+                continue
+            if genders is not None and match_gender(match, competitions) not in genders:
+                continue
+            yield match
 
 
 def load_events(root: Path, match_id: int) -> list[RawEvent]:

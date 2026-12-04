@@ -17,6 +17,10 @@ source:
   clone_dir: data/cache/open-data
   sparse_paths: [data/competitions.json, data/matches, data/events, data/lineups, data/three-sixty]
 
+curation:
+  # Competitions kept in silver/gold (bronze keeps the full raw mirror).
+  competition_genders: [male]
+
 extraction:
   chain_event_types: [Pass, Carry, Dribble, Shot]
   max_chain_events: 25

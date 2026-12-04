@@ -7,3 +7,5 @@ One line per change to a default or to the spec: date · what · from → to · 
 - 2026-12-04 · source.commit · null → `4b73468fc5b0f1950f9f66fada70ad3a4f9327cb` · Pin open-data to the commit the test fixture was taken from (master, 2026-09-07).
 - 2026-12-04 · Gold input · silver → raw match JSON (`transform/raw.py`) · Gold needs nested fields (shot.freeze_frame, 360 frames, related events) that a flat silver table would drop; silver stays the typed, flat analytics table. This also lets silver and gold be built in parallel.
 - 2026-12-04 · score_before shape · one column → `score_before_team` + `score_before_opponent` (+ `game_state`, `is_winning_goal`) · Typed ints are easier to filter and validate than a "1-0" string.
+- 2026-12-04 · set_piece_origin · every restart → Corner / Free Kick / Throw-in (+ Penalty, Direct Free Kick, Direct Corner from shot.type) · A long build-up that began with a goal kick or kick-off is open play, not a set-piece goal.
+- 2026-12-04 · is_winning_goal · — → classic winner (team won and score_before_team == opponent's final score) · Exactly one winner per won match, matching "put the team ahead for good".

@@ -43,8 +43,9 @@ semantic:
   browser_model_dtype: q8
   parity_min_cosine: 0.99
   prompt_version: v1
-  description_model: claude-haiku-5-5
-  naming_model: claude-haiku-5-5
+  llm_provider: gemini
+  description_model: gemini-flash-lite-latest  # pin a dated id once the key can list models
+  naming_model: gemini-flash-lite-latest
   batch: true
   version: s1                     # bump when card text or embedding model changes
   cache_dir: data/cache/llm       # response cache: goal_id + prompt_version + model

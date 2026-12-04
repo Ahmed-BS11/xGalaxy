@@ -64,6 +64,7 @@ class SemanticConfig(_Section):
     browser_model_dtype: str
     parity_min_cosine: float
     prompt_version: str
+    llm_provider: str
     description_model: str
     naming_model: str
     batch: bool

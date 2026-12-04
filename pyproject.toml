@@ -15,7 +15,7 @@ dependencies = [
     "scikit-learn>=1.5",
     "matplotlib>=3.9",
     # M3 semantic view
-    "anthropic>=0.40",
+    "google-genai>=1.0",
     "python-dotenv>=1.0",
     "sentence-transformers>=3.0",
     "torch>=2.3",

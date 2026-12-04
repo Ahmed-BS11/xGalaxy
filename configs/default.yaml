@@ -40,7 +40,7 @@ geometry:
 
 semantic:
   embedding_model: jinaai/jina-embeddings-v2-base-en
-  browser_model_dtype: q8
+  browser_model_dtype: fp16       # q8 failed the parity test (min cosine 0.936)
   parity_min_cosine: 0.99
   prompt_version: v1
   llm_provider: gemini

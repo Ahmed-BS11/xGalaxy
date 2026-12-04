@@ -20,6 +20,7 @@ dev = [
     "ruff>=0.6",
     "pytest>=8.0",
     "types-pyyaml>=6.0",
+    "pytest-cov>=7.1.0",
 ]
 
 [build-system]
@@ -43,7 +44,16 @@ ignore = ["ANN401"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra -m 'not slow'"
+# Offline by default: `slow` tests (downloaded models, full data) are deselected; see docs/testing.md.
+addopts = "-ra -m 'not slow' --cov=xgalaxy --cov-report=term-missing"
 markers = [
     "slow: needs downloaded models or large data; skipped by default (run with -m slow)",
 ]
+
+[tool.coverage.run]
+source = ["xgalaxy"]
+
+[tool.coverage.report]
+# Floor only ever goes up (CLAUDE.md). Set just under the M1 measurement (97%).
+fail_under = 90
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "if __name__ == .__main__.:"]

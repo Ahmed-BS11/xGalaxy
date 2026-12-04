@@ -1,0 +1,17 @@
+{
+  "goal_id": "7f414cf8-690c-4ce8-bdb4-7de35ddbd88b",
+  "variant": "full",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "7f414cf8-690c-4ce8-bdb4-7de35ddbd88b",
+    "description": "Kalidou Koulibaly meets a free kick with a clinical volley to put Senegal ahead.",
+    "tags": [
+      "go-ahead goal",
+      "volley",
+      "right foot",
+      "free kick",
+      "set piece"
+    ]
+  }
+}

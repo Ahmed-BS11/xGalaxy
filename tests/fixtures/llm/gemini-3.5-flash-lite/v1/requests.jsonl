@@ -1,0 +1,2 @@
+{"model":"gemini-3.5-flash-lite","prompt_version":"v1","variant":"full","n_items":7,"input_tokens":2829,"output_tokens":699,"cost_usd":0.0025962}
+{"model":"gemini-3.5-flash-lite","prompt_version":"v1","variant":"masked","n_items":7,"input_tokens":2483,"output_tokens":758,"cost_usd":0.0026399}

@@ -1,0 +1,19 @@
+{
+  "goal_id": "a221a567-b43e-45d6-97f2-07b1cab75d21",
+  "variant": "full",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "a221a567-b43e-45d6-97f2-07b1cab75d21",
+    "description": "Leonardo Bonucci pounces from close range following a corner to score the equaliser for Italy in the final.",
+    "tags": [
+      "equaliser",
+      "final",
+      "close range",
+      "half volley",
+      "left foot",
+      "corner",
+      "set piece"
+    ]
+  }
+}

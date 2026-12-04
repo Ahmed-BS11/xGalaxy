@@ -1,0 +1,16 @@
+{
+  "goal_id": "7f414cf8-690c-4ce8-bdb4-7de35ddbd88b",
+  "variant": "masked",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "7f414cf8-690c-4ce8-bdb4-7de35ddbd88b",
+    "description": "Kalidou Koulibaly puts Senegal ahead with a close-range finish following a cross.",
+    "tags": [
+      "cross",
+      "close range",
+      "go-ahead goal",
+      "winning goal"
+    ]
+  }
+}

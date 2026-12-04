@@ -1,0 +1,18 @@
+{
+  "goal_id": "6605af47-8d44-4f52-9b8d-65598a9c0ef1",
+  "variant": "full",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "6605af47-8d44-4f52-9b8d-65598a9c0ef1",
+    "description": "Luke Shaw fires in a fantastic half volley from a cross to score an early goal in the final.",
+    "tags": [
+      "opener",
+      "final",
+      "early goal",
+      "cross",
+      "half volley",
+      "left foot"
+    ]
+  }
+}

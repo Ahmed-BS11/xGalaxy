@@ -1,0 +1,18 @@
+{
+  "goal_id": "6605af47-8d44-4f52-9b8d-65598a9c0ef1",
+  "variant": "masked",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "6605af47-8d44-4f52-9b8d-65598a9c0ef1",
+    "description": "Luke Shaw fires in an early opener for England in the final following a sweeping cross.",
+    "tags": [
+      "long build-up",
+      "cross",
+      "close range",
+      "opener",
+      "early goal",
+      "final"
+    ]
+  }
+}

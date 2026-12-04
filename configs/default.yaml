@@ -12,7 +12,8 @@ paths:
 
 source:
   repo_url: https://github.com/statsbomb/open-data.git
-  commit: null                    # pin to a sha after the first ingest (M1)
+  commit: 4b73468fc5b0f1950f9f66fada70ad3a4f9327cb  # statsbomb/open-data master, 2026-09-07
+  clone_dir: data/cache/open-data
   sparse_paths: [data/competitions.json, data/matches, data/events, data/lineups, data/three-sixty]
 
 extraction:

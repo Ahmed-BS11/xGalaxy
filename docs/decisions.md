@@ -4,3 +4,6 @@ One line per change to a default or to the spec: date · what · from → to · 
 
 - 2026-12-04 · Architecture · backend API → fully static site · In-browser semantic search (jina-embeddings-v2-base-en via transformers.js), event-data replays + curated YouTube embeds, GitHub Pages hosting, minimal tooling.
 - 2026-12-04 · LLM models · unset → `claude-haiku-5-5` for descriptions and constellation names · Small, cheap model for bulk offline batch jobs.
+- 2026-12-04 · source.commit · null → `4b73468fc5b0f1950f9f66fada70ad3a4f9327cb` · Pin open-data to the commit the test fixture was taken from (master, 2026-09-07).
+- 2026-12-04 · Gold input · silver → raw match JSON (`transform/raw.py`) · Gold needs nested fields (shot.freeze_frame, 360 frames, related events) that a flat silver table would drop; silver stays the typed, flat analytics table. This also lets silver and gold be built in parallel.
+- 2026-12-04 · score_before shape · one column → `score_before_team` + `score_before_opponent` (+ `game_state`, `is_winning_goal`) · Typed ints are easier to filter and validate than a "1-0" string.

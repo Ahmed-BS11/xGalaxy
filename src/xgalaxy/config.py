@@ -31,6 +31,7 @@ class PathsConfig(_Section):
 class SourceConfig(_Section):
     repo_url: str
     commit: str | None
+    clone_dir: Path
     sparse_paths: list[str]
 
 

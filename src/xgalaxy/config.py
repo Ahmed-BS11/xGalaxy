@@ -67,11 +67,19 @@ class SemanticConfig(_Section):
     llm_provider: str
     description_model: str
     naming_model: str
-    batch: bool
     version: str
     cache_dir: Path
     max_retries: int
-    max_output_tokens: int
+    retry_base_delay_s: float
+    retry_max_delay_s: float
+    cards_per_request: int
+    max_output_tokens_per_card: int
+    requests_per_minute: float
+    input_price_per_mtok: float
+    output_price_per_mtok: float
+    description_max_sentences: int
+    estimate_chars_per_token: float
+    estimate_output_tokens_per_card: int
     embed_batch_size: int
     cost_approval_usd: float
 

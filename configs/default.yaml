@@ -44,13 +44,21 @@ semantic:
   parity_min_cosine: 0.99
   prompt_version: v1
   llm_provider: gemini
-  description_model: gemini-flash-lite-latest  # pin a dated id once the key can list models
-  naming_model: gemini-flash-lite-latest
-  batch: true
+  description_model: gemini-3.5-flash-lite  # pinned; models.get reports version 3.5-flash-lite-07-2026
+  naming_model: gemini-3.5-flash-lite
   version: s1                     # bump when card text or embedding model changes
   cache_dir: data/cache/llm       # response cache: goal_id + prompt_version + model
-  max_retries: 5
-  max_output_tokens: 300
+  max_retries: 5                  # per request (transport) and per goal (invalid answer)
+  retry_base_delay_s: 2.0         # exponential backoff: base * 2^attempt, capped below
+  retry_max_delay_s: 120.0
+  cards_per_request: 20           # goal cards per request; keeps the request count low
+  max_output_tokens_per_card: 200 # request cap = this x cards (thinking tokens count too)
+  requests_per_minute: 10         # assumption: free-tier quotas are only shown in AI Studio
+  input_price_per_mtok: 0.30      # USD, gemini-3.5-flash-lite paid tier (see decisions)
+  output_price_per_mtok: 2.50     # USD, output includes thinking tokens
+  description_max_sentences: 2
+  estimate_chars_per_token: 4.0   # dry-run token estimate when the count API is unavailable
+  estimate_output_tokens_per_card: 80
   embed_batch_size: 32
   cost_approval_usd: 5.0          # a full LLM run estimated above this needs explicit approval
 

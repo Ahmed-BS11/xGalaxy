@@ -9,9 +9,12 @@ Raw dicts stay raw here; silver and gold decide what to keep.
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 RawEvent = dict[str, Any]
 RawMatch = dict[str, Any]
@@ -40,11 +43,20 @@ def load_events(root: Path, match_id: int) -> list[RawEvent]:
 
 
 def load_three_sixty(root: Path, match_id: int) -> dict[str, dict[str, Any]] | None:
-    """360 frames keyed by event uuid, or None when the match has no 360 data."""
+    """360 frames keyed by event uuid, or None when the match has no usable 360 data.
+
+    A malformed file is treated as "no 360" rather than failing the whole build:
+    at the pinned open-data commit, three-sixty/3845506.json is truncated upstream.
+    """
     path = root / "three-sixty" / f"{match_id}.json"
     if not path.exists():
         return None
-    return {frame["event_uuid"]: frame for frame in _load(path)}
+    try:
+        frames = _load(path)
+    except json.JSONDecodeError as exc:
+        logger.warning("ignoring malformed 360 file %s: %s", path, exc)
+        return None
+    return {frame["event_uuid"]: frame for frame in frames}
 
 
 def timestamp_seconds(timestamp: str) -> float:

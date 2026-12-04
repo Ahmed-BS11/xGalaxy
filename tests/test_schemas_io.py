@@ -140,3 +140,9 @@ def test_raw_reader_on_fixture():
     assert raw.load_three_sixty(FIXTURE, 3930166) is None
     assert raw.load_three_sixty(FIXTURE, 3835320)
     assert raw.timestamp_seconds("00:09:21.989") == pytest.approx(561.989)
+
+
+def test_malformed_three_sixty_is_treated_as_missing(tmp_path):
+    (tmp_path / "three-sixty").mkdir()
+    (tmp_path / "three-sixty" / "1.json").write_text('[{"event_uuid": "a"')
+    assert raw.load_three_sixty(tmp_path, 1) is None

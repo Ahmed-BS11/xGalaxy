@@ -1,0 +1,44 @@
+[
+  {
+    "competition_id": 55,
+    "season_id": 282,
+    "country_name": "Europe",
+    "competition_name": "UEFA Euro",
+    "competition_gender": "male",
+    "competition_youth": false,
+    "competition_international": true,
+    "season_name": "2024",
+    "match_updated": "2026-05-01T19:54:25.846072",
+    "match_updated_360": "2026-05-01T19:58:06.077979",
+    "match_available_360": "2026-05-01T19:58:06.077979",
+    "match_available": "2026-05-01T19:54:25.846072"
+  },
+  {
+    "competition_id": 55,
+    "season_id": 43,
+    "country_name": "Europe",
+    "competition_name": "UEFA Euro",
+    "competition_gender": "male",
+    "competition_youth": false,
+    "competition_international": true,
+    "season_name": "2020",
+    "match_updated": "2026-05-10T12:59:26.302088",
+    "match_updated_360": "2026-05-10T13:00:25.564993",
+    "match_available_360": "2026-05-10T13:00:25.564993",
+    "match_available": "2026-05-10T12:59:26.302088"
+  },
+  {
+    "competition_id": 53,
+    "season_id": 106,
+    "country_name": "Europe",
+    "competition_name": "UEFA Women's Euro",
+    "competition_gender": "female",
+    "competition_youth": false,
+    "competition_international": true,
+    "season_name": "2022",
+    "match_updated": "2026-05-05T03:03:04.199896",
+    "match_updated_360": "2026-05-05T03:05:32.480837",
+    "match_available_360": "2026-05-05T03:05:32.480837",
+    "match_available": "2026-05-05T03:03:04.199896"
+  }
+]

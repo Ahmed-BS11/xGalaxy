@@ -23,6 +23,7 @@ pytestmark = pytest.mark.slow
 ONNX_REPO = "Xenova/jina-embeddings-v2-base-en"
 ONNX_FILES = {
     "q8": "onnx/model_quantized.onnx",
+    "q4f16": "onnx/model_q4f16.onnx",
     "fp16": "onnx/model_fp16.onnx",
     "fp32": "onnx/model.onnx",
 }

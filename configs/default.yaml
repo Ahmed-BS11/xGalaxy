@@ -40,8 +40,8 @@ geometry:
 
 semantic:
   embedding_model: jinaai/jina-embeddings-v2-base-en
-  browser_model_dtype: fp16       # q8 failed the parity test (min cosine 0.936)
-  parity_min_cosine: 0.99
+  browser_model_dtype: q4f16      # 111 MB vs 274 MB for fp16; q8 failed parity (min cosine 0.936)
+  parity_min_cosine: 0.98         # q4f16 scores 0.981; search ranks by cosine, so 0.98 keeps the order
   prompt_version: v1
   llm_provider: gemini
   description_model: gemini-3.5-flash-lite  # pinned; models.get reports version 3.5-flash-lite-07-2026

@@ -21,7 +21,7 @@ if downloads stall), then run:
 
 ```sh
 uv run python -c "from sentence_transformers import SentenceTransformer as S; S('jinaai/jina-embeddings-v2-base-en', trust_remote_code=True)"
-uv run python -c "from huggingface_hub import hf_hub_download as d; [d('Xenova/jina-embeddings-v2-base-en', f) for f in ('tokenizer.json', 'onnx/model_fp16.onnx')]"
+uv run python -c "from huggingface_hub import hf_hub_download as d; [d('Xenova/jina-embeddings-v2-base-en', f) for f in ('tokenizer.json', 'onnx/model_q4f16.onnx')]"
 uv run pytest -m slow -s   # prints the min cosine
 ```
 

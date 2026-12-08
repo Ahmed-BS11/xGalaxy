@@ -98,8 +98,14 @@ def _draw_path(ax: Axes, steps: list[ChainStep], colour: str, width: float, z: i
     ax.scatter(shot.x0, shot.y0, s=40, marker="*", color=colour, zorder=z + 1)
 
 
-def plot_showcase(cfg: Config, out_dir: Path | None = None) -> list[Path]:
-    """Write one neighbour plot per showcase goal; returns the PNG paths."""
+def plot_showcase(
+    cfg: Config, out_dir: Path | None = None, only: set[str] | None = None
+) -> list[Path]:
+    """Write one neighbour plot per showcase goal; returns the PNG paths.
+
+    `only` restricts the plots to those goal ids; file numbers keep each goal's
+    position in `eval.showcase_goal_ids`, so names stay stable.
+    """
     out = out_dir or cfg.resolve(cfg.paths.eval_dir) / FIGURES_DIR
     out.mkdir(parents=True, exist_ok=True)
     gold = io.layer_dir(cfg, "gold")
@@ -110,6 +116,8 @@ def plot_showcase(cfg: Config, out_dir: Path | None = None) -> list[Path]:
     ex, ev = cfg.extraction, cfg.eval
     written: list[Path] = []
     for n, goal_id in enumerate(ev.showcase_goal_ids, start=1):
+        if only is not None and goal_id not in only:
+            continue
         neighbours = top_neighbours(ids, vectors, goal_id, ev.showcase_neighbours)
         fig = Figure(figsize=(7.0, 5.8))
         ax = fig.add_axes((0.02, 0.26, 0.96, 0.66))

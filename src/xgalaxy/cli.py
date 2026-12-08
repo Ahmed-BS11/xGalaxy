@@ -146,8 +146,25 @@ def run_export(cfg: Config, force: bool) -> None:
     )
 
 
-def run_eval(cfg: Config, force: bool) -> None:
-    _not_yet("eval", "M5")
+def run_eval(cfg: Config, force: bool, check: bool = False) -> None:
+    # Always recomputed: the eval is cheap next to the stages it reads, so `force` changes nothing.
+    from xgalaxy.eval.run import run_eval as evaluate
+
+    outcome = evaluate(cfg, check=check)
+    search = outcome.metrics.search
+    logger.info(
+        "eval: %d goals, search mean precision %s",
+        outcome.metrics.n_goals,
+        f"{search.mean_precision:.3f}" if search else "skipped",
+    )
+    if check and outcome.drift:
+        typer.secho(
+            f"Rerun check failed: {len(outcome.drift)} values moved beyond "
+            f"{cfg.eval.rerun_tolerance}; {outcome.report_path} left unchanged.",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(code=1)
 
 
 def _require_gold(
@@ -170,7 +187,7 @@ STAGES: list[tuple[str, Callable[[Config, bool], None]]] = [
     ("embed", run_embed),
     ("project", run_project),
     ("export", run_export),
-    ("eval", run_eval),
+    ("eval", _require_gold(run_eval)),
 ]
 
 
@@ -228,9 +245,16 @@ def export(set_: SetOption = None, force: ForceOption = False) -> None:
 
 
 @app.command("eval")
-def eval_(set_: SetOption = None, force: ForceOption = False) -> None:
+def eval_(
+    set_: SetOption = None,
+    force: ForceOption = False,
+    check: Annotated[
+        bool,
+        typer.Option("--check", help="Fail, and keep the old report, if numbers drift"),
+    ] = False,
+) -> None:
     """Run the ablation and search eval; write eval/report.md."""
-    _run(run_eval, set_, force)
+    _run(_require_gold(lambda cfg, f: run_eval(cfg, f, check)), set_, force)
 
 
 @app.command("all")

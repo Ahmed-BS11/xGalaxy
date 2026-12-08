@@ -1,0 +1,17 @@
+{
+  "goal_id": "65f09c85-eca7-4338-976d-176a04b217dd",
+  "variant": "masked",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "65f09c85-eca7-4338-976d-176a04b217dd",
+    "description": "Francisco Fernandes Conceição secures the go-ahead goal for Portugal late in the match.",
+    "tags": [
+      "dribble",
+      "go-ahead goal",
+      "winning goal",
+      "late goal",
+      "first-time finish"
+    ]
+  }
+}

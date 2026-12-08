@@ -1,0 +1,15 @@
+{
+  "goal_id": "e800e0bb-7fe2-4b0b-a284-d79772a9e828",
+  "variant": "full",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "e800e0bb-7fe2-4b0b-a284-d79772a9e828",
+    "description": "Ismaïla Sarr steps up and calmly dispatches the penalty to open the scoring for Senegal.",
+    "tags": [
+      "opener",
+      "penalty",
+      "right foot"
+    ]
+  }
+}

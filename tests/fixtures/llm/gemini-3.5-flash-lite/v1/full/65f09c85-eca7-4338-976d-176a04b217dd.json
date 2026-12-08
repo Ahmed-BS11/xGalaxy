@@ -1,0 +1,16 @@
+{
+  "goal_id": "65f09c85-eca7-4338-976d-176a04b217dd",
+  "variant": "full",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "65f09c85-eca7-4338-976d-176a04b217dd",
+    "description": "Francisco Fernandes Conceição finishes off a swift move with his left foot to score the winning goal for Portugal.",
+    "tags": [
+      "go-ahead goal",
+      "winning goal",
+      "left foot",
+      "dribble"
+    ]
+  }
+}

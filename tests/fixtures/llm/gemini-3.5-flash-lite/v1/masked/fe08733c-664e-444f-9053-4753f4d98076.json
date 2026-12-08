@@ -1,0 +1,16 @@
+{
+  "goal_id": "fe08733c-664e-444f-9053-4753f4d98076",
+  "variant": "masked",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "fe08733c-664e-444f-9053-4753f4d98076",
+    "description": "Moisés Isaac Caicedo Corozo nets the equaliser for Ecuador from close range following quick short passing.",
+    "tags": [
+      "short passing",
+      "close range",
+      "equaliser",
+      "first-time finish"
+    ]
+  }
+}

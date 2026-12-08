@@ -1,0 +1,14 @@
+{
+  "goal_id": "e800e0bb-7fe2-4b0b-a284-d79772a9e828",
+  "variant": "masked",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "e800e0bb-7fe2-4b0b-a284-d79772a9e828",
+    "description": "Ismaïla Sarr scores an opener for Senegal with a clinical finish close to goal.",
+    "tags": [
+      "close range",
+      "opener"
+    ]
+  }
+}

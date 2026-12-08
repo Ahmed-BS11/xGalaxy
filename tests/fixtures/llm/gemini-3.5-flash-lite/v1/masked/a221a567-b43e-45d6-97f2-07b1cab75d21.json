@@ -1,0 +1,16 @@
+{
+  "goal_id": "a221a567-b43e-45d6-97f2-07b1cab75d21",
+  "variant": "masked",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "a221a567-b43e-45d6-97f2-07b1cab75d21",
+    "description": "Leonardo Bonucci brings Italy level in the final with a quick-fire close-range finish.",
+    "tags": [
+      "short passing",
+      "close range",
+      "equaliser",
+      "final"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "goal_id": "743de80e-6081-4bee-be14-71cb9eb6cca4",
+  "variant": "full",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "v1",
+  "output": {
+    "goal_id": "743de80e-6081-4bee-be14-71cb9eb6cca4",
+    "description": "Lukáš Provod caps off a patient Czech Republic build-up by finding the back of the net with his right foot.",
+    "tags": [
+      "opener",
+      "long build-up",
+      "right foot"
+    ]
+  }
+}

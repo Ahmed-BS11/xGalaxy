@@ -126,15 +126,42 @@ def run_embed(
 
 
 def run_project(cfg: Config, force: bool) -> None:
-    _not_yet("project", "M4")
+    from xgalaxy.project.run import build_project
+
+    summary = build_project(cfg, force=force)
+    logger.info("project: %s", summary.model_dump_json())
 
 
 def run_export(cfg: Config, force: bool) -> None:
-    _not_yet("export", "M4")
+    # Always rebuilt: the export is fast and deterministic, so `force` changes nothing.
+    from xgalaxy.export.bundle import export_bundle
+
+    summary = export_bundle(cfg)
+    logger.info(
+        "export: version %s, %d goals, initial %d bytes, lazy %d bytes",
+        summary.version,
+        summary.n_goals,
+        summary.initial_bytes,
+        summary.lazy_bytes,
+    )
 
 
 def run_eval(cfg: Config, force: bool) -> None:
     _not_yet("eval", "M5")
+
+
+def _require_gold(
+    stage: Callable[[Config, bool], None],
+) -> Callable[[Config, bool], None]:
+    """Turn a missing input file into a clean CLI error instead of a traceback."""
+
+    def wrapped(cfg: Config, force: bool) -> None:
+        try:
+            stage(cfg, force)
+        except FileNotFoundError as exc:
+            raise typer.BadParameter(f"{exc}; run the earlier stages first.") from exc
+
+    return wrapped
 
 
 STAGES: list[tuple[str, Callable[[Config, bool], None]]] = [
@@ -191,13 +218,13 @@ def embed(
 @app.command()
 def project(set_: SetOption = None, force: ForceOption = False) -> None:
     """Fuse views, compute neighbours, UMAP layout, HDBSCAN clusters and names."""
-    _run(run_project, set_, force)
+    _run(_require_gold(run_project), set_, force)
 
 
 @app.command()
 def export(set_: SetOption = None, force: ForceOption = False) -> None:
     """Write the static web bundle to web/public/data/."""
-    _run(run_export, set_, force)
+    _run(_require_gold(run_export), set_, force)
 
 
 @app.command("eval")

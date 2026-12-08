@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel
 
-from conftest import EchoBackend, cards_in
+from conftest import REAL_DOTENV_CANDIDATES, EchoBackend, cards_in
 from xgalaxy.config import load_config
 from xgalaxy.llm import client as llm_client
 from xgalaxy.llm.client import (
@@ -241,7 +241,8 @@ def test_load_api_key_from_worktree_main_checkout(tmp_path, monkeypatch):
     worktree = tmp_path / "wt"
     worktree.mkdir()
     (worktree / ".git").write_text(f"gitdir: {main / '.git' / 'worktrees' / 'wt'}\n")
-    monkeypatch.undo()  # drop the autouse key hiding, then re-hide just the env var
+    # Restore the real .env lookup the session fixture hides; keep the env var unset.
+    monkeypatch.setattr(llm_client, "_dotenv_candidates", REAL_DOTENV_CANDIDATES)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setattr(llm_client, "REPO_ROOT", worktree)
     assert llm_client._dotenv_candidates() == [worktree / ".env", main / ".env"]

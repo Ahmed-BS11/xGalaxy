@@ -262,10 +262,14 @@ class LLMClient:
         sleep: Callable[[float], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
         today: Callable[[], str] | None = None,
+        model: str | None = None,
+        prompt_version: str | None = None,
     ) -> None:
         self.sem = sem
-        self.model = sem.description_model
-        self.prompt_version = sem.prompt_version
+        # Descriptions use the semantic defaults; other tasks (constellation names)
+        # pass their own model and prompt version, which also keeps their cache apart.
+        self.model = model or sem.description_model
+        self.prompt_version = prompt_version or sem.prompt_version
         self.root = cache_dir / self.model / self.prompt_version
         self.backend = backend
         self._sleep = sleep or wait
@@ -378,12 +382,15 @@ class LLMClient:
         render: Callable[[Sequence[str]], str],
         schema: dict[str, Any],
         validate: Validator,
+        per_request: int | None = None,
+        id_key: str = "goal_id",
     ) -> ItemsResult:
-        """Validated outputs for `items` (goal_id -> card text), from cache or the model.
+        """Validated outputs for `items` (item id -> text), from cache or the model.
 
-        Each request carries up to `cards_per_request` cards rendered by `render`
-        and must answer `{"items": [{"goal_id": ...}, ...]}`. Goals missing from the
-        answer or failing `validate` are asked again, up to `max_retries` more rounds.
+        Each request carries up to `per_request` (default `cards_per_request`) items
+        rendered by `render` and must answer `{"items": [{id_key: ...}, ...]}`. Items
+        missing from the answer or failing `validate` are asked again, up to
+        `max_retries` more rounds.
         A request that still fails after its transport retries ends the loop: the
         remaining goals are returned as failures (the caller falls back).
         """
@@ -397,7 +404,7 @@ class LLMClient:
             else:
                 outputs[goal_id] = hit
                 self._cached[variant] += 1
-        size = max(1, self.sem.cards_per_request)
+        size = max(1, per_request or self.sem.cards_per_request)
         for _round in range(self.sem.max_retries + 1):
             if not pending:
                 break
@@ -411,7 +418,7 @@ class LLMClient:
                     self._failed[variant] += len(pending) - start
                     return ItemsResult(outputs, failures)
                 self._record(variant, len(chunk), raw)
-                self._accept(variant, chunk, raw.text, validate, outputs, failures)
+                self._accept(variant, chunk, raw.text, validate, outputs, failures, id_key)
             pending = [g for g in pending if g not in outputs]
         self._failed[variant] += len(pending)
         return ItemsResult(outputs, {g: failures[g] for g in pending})
@@ -424,6 +431,7 @@ class LLMClient:
         validate: Validator,
         outputs: dict[str, dict[str, Any]],
         failures: dict[str, str],
+        id_key: str = "goal_id",
     ) -> None:
         try:
             answer = json.loads(text)
@@ -437,7 +445,7 @@ class LLMClient:
             return
         wanted = set(chunk)
         for item in returned:
-            goal_id = item.get("goal_id") if isinstance(item, dict) else None
+            goal_id = item.get(id_key) if isinstance(item, dict) else None
             if goal_id not in wanted or goal_id in outputs:
                 continue
             try:

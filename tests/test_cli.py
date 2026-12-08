@@ -22,7 +22,7 @@ def test_config_command_prints_resolved_config():
     assert json.loads(result.output)["neighbors"]["k"] == 7
 
 
-@pytest.mark.parametrize("stage", ["project", "export", "eval"])
+@pytest.mark.parametrize("stage", ["eval"])
 def test_unbuilt_stages_exit_with_code_2(stage):
     result = runner.invoke(app, [stage])
     assert result.exit_code == 2
@@ -84,6 +84,13 @@ def test_ingest_and_build_gold_on_fixture(tmp_path):
     result = runner.invoke(app, ["build-gold", *overrides])
     assert result.exit_code == 0, result.output
     assert decisions.read_text().count("Non-goal shots") == 1
+
+
+@pytest.mark.parametrize("stage", ["project", "export"])
+def test_map_stages_without_gold_fail_cleanly(stage, tmp_path):
+    result = runner.invoke(app, [stage, "--set", f"paths.data_dir={tmp_path}"])
+    assert result.exit_code != 0
+    assert "earlier stages" in result.output
 
 
 def test_build_gold_without_bronze_fails(tmp_path):

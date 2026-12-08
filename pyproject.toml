@@ -22,6 +22,8 @@ dependencies = [
     "onnxruntime>=1.18",
     # jina-embeddings-v2 remote code imports transformers.onnx, removed in transformers 5.
     "transformers>=4.44,<5",
+    # M4 map: 3D layout and the 10-D clustering space (HDBSCAN comes with scikit-learn)
+    "umap-learn>=0.6",
 ]
 
 [project.scripts]

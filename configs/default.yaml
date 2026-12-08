@@ -90,4 +90,14 @@ eval:
   solo_run_max_passes: 1
   rerun_tolerance: 0.01
   search_precision_target: 0.6
-  showcase_goal_ids: []           # 6 famous goals, filled in M2
+  # Famous, varied goals whose geometry neighbours are plotted to eval/figures/
+  # (one reason per id in docs/decisions.md).
+  showcase_goal_ids:
+    - f7c68c94-1db5-477f-aabe-f97733605571  # solo run
+    - bf03dfcf-f281-4646-98de-620649a1308b  # team move
+    - 2cb44ea0-08a7-462d-aa08-ba89c1f6ef17  # long-range strike
+    - bc51838b-e9eb-422f-8e73-c8409f40b5b4  # header from a cross
+    - 526c3ca4-4c66-4849-bd52-3b0e21b8823c  # direct free kick
+    - ef86f4d9-7acd-4ed0-a5ec-9129079e8fbe  # counter-attack
+  showcase_neighbours: 5          # neighbours drawn per showcase goal
+  figure_dpi: 120                 # keeps each committed PNG well under 200 KB

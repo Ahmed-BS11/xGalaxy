@@ -16,3 +16,13 @@ One line per change to a default or to the spec: date · what · from → to · 
 - 2026-12-04 · transformers · latest → `>=4.44,<5` · jina-embeddings-v2 remote code imports `transformers.onnx`, which transformers 5 removed.
 - 2026-12-04 · Embedding defaults · — → `geometry.version: g1`, `semantic.version: s1`, LLM cache in `data/cache/llm`, 5 retries, 300 output tokens, embed batch 32, $5 approval gate for full LLM runs · Versions are stored per vector so stale embeddings are detectable; the gate keeps bulk spend explicit.
 - 2026-12-04 · LLM provider · Anthropic (`claude-haiku-5-5`) → Gemini (`google-genai`, flash-lite tier) for descriptions and constellation names · Key availability; the flash-lite tier is cheap and has a free quota. Several goal cards per request keep the request count within rate limits.
+- 2026-12-04 · Geometry block weighting · raw weights → each standardized block scaled by sqrt(weight / width) · The 64-column path block would otherwise outweigh the ~20 scalars by width alone; this makes `path_weight` / `scalar_weight` each block's share of the variance PCA sees.
+- 2026-12-04 · Geometry view inputs · — → only goal location, end placement, xG, chain coordinates/timing/cross/through-ball flags and freeze-frame positions · `is_penalty`, `set_piece_origin` and chain `pass_type` / `pass_height` are derived from the eval labels, so they are excluded along with the labels themselves.
+- 2026-12-04 · eval.showcase_neighbours, eval.figure_dpi · — → 5, 120 · Five neighbours stay readable on one pitch; 120 dpi keeps each committed figure well under 200 KB.
+- 2026-12-04 · eval.showcase_goal_ids · [] → 6 goals · Famous goals covering distinct shapes, used to eyeball the geometry neighbours in `eval/figures/` (minutes as stored in gold):
+  - `f7c68c94-1db5-477f-aabe-f97733605571` · Maradona v England, World Cup 1986 quarter-final, 54' · solo run: a carry-and-dribble run from his own half.
+  - `bf03dfcf-f281-4646-98de-620649a1308b` · Nico Williams v England, Euro 2024 final, 46' · team move: 10 passes across 8 players before the finish.
+  - `2cb44ea0-08a7-462d-aa08-ba89c1f6ef17` · Messi v Manchester United, Champions League 2011 final, 53' · long-range strike from outside the box.
+  - `bc51838b-e9eb-422f-8e73-c8409f40b5b4` · Messi v Manchester United, Champions League 2009 final, 69' · header from a cross.
+  - `526c3ca4-4c66-4849-bd52-3b0e21b8823c` · Cristiano Ronaldo v Spain, World Cup 2018 group stage, 87' · set piece: direct free kick.
+  - `ef86f4d9-7acd-4ed0-a5ec-9129079e8fbe` · Di María v France, World Cup 2022 final, 35' · counter-attack down the left.

@@ -39,6 +39,9 @@ logger = logging.getLogger(__name__)
 
 API_KEY_ENV = "GEMINI_API_KEY"
 LEDGER_FILE = "requests.jsonl"
+# Attempted calls per UTC day, shared by every run: the free tier's daily quota
+# counts each attempt (retries included), and a run may stop and resume later.
+DAILY_FILE = "daily_requests.json"
 # HTTP codes worth retrying: request timeout, rate limit, transient server errors.
 RETRYABLE_STATUS = frozenset({408, 429, 500, 502, 503, 504})
 
@@ -54,6 +57,10 @@ class MissingApiKeyError(RuntimeError):
 
 class LLMError(RuntimeError):
     """A request failed for good (bad request, auth, or retries exhausted)."""
+
+
+class DailyQuotaReachedError(LLMError):
+    """`semantic.requests_per_day` attempts were already made today (UTC)."""
 
 
 class RetryableError(RuntimeError):
@@ -254,6 +261,7 @@ class LLMClient:
         backend: Backend | None,
         sleep: Callable[[float], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
+        today: Callable[[], str] | None = None,
     ) -> None:
         self.sem = sem
         self.model = sem.description_model
@@ -263,6 +271,7 @@ class LLMClient:
         self._sleep = sleep or wait
         self._clock = clock
         self._last_request: float | None = None
+        self._today = today or (lambda: time.strftime("%Y-%m-%d", time.gmtime()))
         self._records: list[RequestRecord] = []
         self._cached: Counter[str] = Counter()
         self._fresh: Counter[str] = Counter()
@@ -307,11 +316,33 @@ class LLMClient:
                 self._sleep(wait)
         self._last_request = self._clock()
 
+    def _spend_daily_request(self) -> None:
+        """Count one attempt against today's quota, or raise once it is used up."""
+        limit = self.sem.requests_per_day
+        if limit <= 0:
+            return
+        path = self.root / DAILY_FILE
+        today = self._today()
+        state = {"date": today, "count": 0}
+        if path.is_file():
+            stored = json.loads(path.read_text(encoding="utf-8"))
+            if stored.get("date") == today:
+                state = stored
+        if state["count"] >= limit:
+            raise DailyQuotaReachedError(
+                f"daily request budget used ({state['count']}/{limit} on {today} UTC); "
+                "rerun tomorrow to continue from the cache"
+            )
+        state["count"] += 1
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(state) + "\n", encoding="utf-8")
+
     def _call(self, system: str, user: str, schema: dict[str, Any], n_items: int) -> RawResponse:
         if self.backend is None:
             raise MissingApiKeyError(f"no API key ({API_KEY_ENV})")
         max_tokens = self.sem.max_output_tokens_per_card * n_items
         for attempt in range(self.sem.max_retries + 1):
+            self._spend_daily_request()
             self._throttle()
             try:
                 return self.backend.generate(self.model, system, user, schema, max_tokens)

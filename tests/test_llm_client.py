@@ -329,3 +329,33 @@ def test_gemini_backend_error_translation(monkeypatch):
     backend, _ = _gemini(monkeypatch, KeyError("other"))
     with pytest.raises(KeyError):
         backend.generate("m", "s", "u", {}, 1)
+
+
+def test_daily_budget_stops_requests_and_resets_next_day(tmp_path):
+    day = ["2026-12-08"]
+    cfg = sem(tmp_path, requests_per_day=1)
+    backend = EchoBackend()
+
+    def client_for_today():
+        cache = tmp_path / "cache"
+        return LLMClient(cfg, cache, backend, sleep=lambda s: None, today=lambda: day[0])
+
+    result = run(client_for_today(), ["a", "b", "c", "d"])
+    assert set(result.outputs) == {"a", "b"}
+    assert set(result.failures) == {"c", "d"}
+    assert result.failures["c"].startswith("llm error: daily request budget used (1/1")
+
+    # A new client the same day shares the counter; the next day starts fresh.
+    assert set(run(client_for_today(), ["c", "d"]).failures) == {"c", "d"}
+    day[0] = "2026-12-09"
+    resumed = LLMClient(
+        cfg, tmp_path / "cache", backend, sleep=lambda s: None, today=lambda: day[0]
+    )
+    assert set(run(resumed, ["a", "b", "c", "d"]).outputs) == {"a", "b", "c", "d"}
+    assert resumed.usage().cached_items == {"full": 2}
+
+
+def test_daily_budget_zero_means_no_cap(tmp_path):
+    client, _ = make(tmp_path, EchoBackend(), requests_per_day=0)
+    assert set(run(client, ["a", "b", "c"]).outputs) == {"a", "b", "c"}
+    assert not (client.root / "daily_requests.json").exists()

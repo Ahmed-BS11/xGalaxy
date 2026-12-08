@@ -53,7 +53,8 @@ semantic:
   retry_max_delay_s: 120.0
   cards_per_request: 20           # goal cards per request; keeps the request count low
   max_output_tokens_per_card: 200 # request cap = this x cards (thinking tokens count too)
-  requests_per_minute: 10         # assumption: free-tier quotas are only shown in AI Studio
+  requests_per_minute: 14         # free tier allows 15/min; one below for clock skew
+  requests_per_day: 490           # free tier allows 500/day; attempts incl. retries; 0 = no cap
   input_price_per_mtok: 0.30      # USD, gemini-3.5-flash-lite paid tier (see decisions)
   output_price_per_mtok: 2.50     # USD, output includes thinking tokens
   description_max_sentences: 2

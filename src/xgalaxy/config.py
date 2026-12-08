@@ -75,6 +75,7 @@ class SemanticConfig(_Section):
     cards_per_request: int
     max_output_tokens_per_card: int
     requests_per_minute: float
+    requests_per_day: int
     input_price_per_mtok: float
     output_price_per_mtok: float
     description_max_sentences: int

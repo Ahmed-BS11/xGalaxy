@@ -38,4 +38,3 @@ uv run pytest -m slow -s   # prints the min cosine
 - LLM calls are never made in tests: `tests/conftest.py` hides any API key, and the client tests use fake backends.
 - `tests/fixtures/bundle/`: a complete web bundle for the 7 fixture goals, written by the real `project` and `export` stages from synthetic embeddings (`tests/bundle_fixture.py`; regenerate with `uv run python tests/bundle_fixture.py`). The frontend develops against it; `tests/test_bundle_fixture.py` checks it against the contract models and a fresh build.
 - The first UMAP fit in a test run pays a one-time numba compilation (about 10 s); later fits in the same run take milliseconds.
-- LLM calls are never made in tests; later milestones add recorded responses under `tests/fixtures/`.

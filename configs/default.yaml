@@ -94,6 +94,11 @@ clustering:
   min_samples: 5
   max_cluster_size: 1000
   naming_sample: 8
+  # llm: semantic.naming_model names every cluster; template: the offline rule-based namer.
+  # Without an API key, or if the LLM fails, the template namer is used (logged).
+  naming_provider: llm
+  naming_prompt_version: n1       # bump when the naming prompt or cluster payload changes
+  naming_clusters_per_request: 60 # all clusters in one request, so the model keeps names distinct
   naming_dominant_share: 0.5      # template namer: a trait names a cluster if this share of the sample has it
   # Template namer shot zones, in pitch units from the goal centre.
   naming_close_range: 8           # about the six-yard box

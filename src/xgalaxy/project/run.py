@@ -20,7 +20,8 @@ from pydantic import BaseModel, ConfigDict
 
 from xgalaxy.config import Config
 from xgalaxy.embed.base import embeddings_path, write_embeddings
-from xgalaxy.project import layout, naming, stars
+from xgalaxy.llm.client import LLMError
+from xgalaxy.project import layout, llm_naming, naming, stars
 from xgalaxy.project.fuse import fuse, load_view
 from xgalaxy.project.knn import cosine_knn, neighbor_similarities
 from xgalaxy.project.schemas import ConstellationRow, NeighborRow, StarRow
@@ -58,8 +59,8 @@ def _view_names(cfg: Config) -> list[str]:
     return sorted(names - {FUSED_VIEW})
 
 
-def input_hash(cfg: Config) -> str:
-    """Hash of everything the stage reads; a changed or new view file changes it."""
+def input_hash(cfg: Config, namer_key: str = "") -> str:
+    """Hash of everything the stage reads; a changed view file or namer changes it."""
     digest = hashlib.sha256()
     gold = io.layer_dir(cfg, "gold")
     files = [gold / "goals.parquet", gold / "goal_cards.parquet"]
@@ -74,6 +75,7 @@ def input_hash(cfg: Config) -> str:
         "layout": cfg.layout.model_dump(),
         "clustering": cfg.clustering.model_dump(),
         "stars": cfg.stars.model_dump(),
+        "namer": namer_key,
     }
     digest.update(json.dumps(settings, sort_keys=True).encode())
     return digest.hexdigest()
@@ -169,7 +171,9 @@ def build_project(
     gold = io.layer_dir(cfg, "gold")
     outputs = output_paths(cfg)
     inputs_file = gold / INPUTS_FILE
-    digest = input_hash(cfg)
+    if namer is None:
+        namer = llm_naming.make_namer(cfg) or naming.TemplateNamer(cfg)
+    digest = input_hash(cfg, namer.key)
     if (
         not force
         and inputs_file.exists()
@@ -235,9 +239,14 @@ def build_project(
         for row in card_df.iter_rows(named=True)
         if row["goal_id"] in wanted
     }
-    constellations = _constellations(
-        cfg, goal_ids, fused, labels, xyz, cards, namer or naming.TemplateNamer(cfg)
-    )
+    try:
+        constellations = _constellations(cfg, goal_ids, fused, labels, xyz, cards, namer)
+    except LLMError as exc:
+        logger.warning("constellation names: %s; using the template namer", exc)
+        namer = naming.TemplateNamer(cfg)
+        constellations = _constellations(cfg, goal_ids, fused, labels, xyz, cards, namer)
+        # Recorded under the template key, so the next run tries the LLM again.
+        digest = input_hash(cfg, namer.key)
     io.write_table(constellations, outputs["constellations"], ConstellationRow)
 
     summary = ProjectSummary(

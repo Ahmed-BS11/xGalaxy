@@ -36,6 +36,8 @@ COMMITTED_BUNDLE = TESTS / "fixtures" / "bundle"
 FIXTURE_OVERRIDES = {
     "clustering.min_cluster_size": "2",
     "clustering.min_samples": "2",
+    # The committed bundle must not depend on an API key or a model's answer.
+    "clustering.naming_provider": "template",
     "export.goal_shard_size": "3",
 }
 SYNTHETIC_DIMS = {

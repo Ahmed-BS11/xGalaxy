@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -10,14 +11,23 @@ import pytest
 from xgalaxy.llm import client as llm_client
 from xgalaxy.llm.client import RawResponse
 
+# The unpatched lookup, for the test that checks it.
+REAL_DOTENV_CANDIDATES = llm_client._dotenv_candidates
 
-@pytest.fixture(autouse=True)
-def _no_llm_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Hide any real API key (environment or .env) so tests stay offline and fast."""
-    monkeypatch.setenv(llm_client.API_KEY_ENV, "")
-    monkeypatch.setattr(llm_client, "_dotenv_candidates", lambda: [])
-    # The request throttle and backoff must not slow the suite down.
-    monkeypatch.setattr(llm_client, "wait", lambda seconds: None)
+
+@pytest.fixture(scope="session", autouse=True)
+def _no_llm_key() -> Iterator[None]:
+    """Hide any real API key (environment or .env) so tests stay offline and fast.
+
+    Session scope: module-scoped fixtures (e.g. the bundle builds) run before any
+    function-scoped fixture, and must not see a key either.
+    """
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv(llm_client.API_KEY_ENV, "")
+        mp.setattr(llm_client, "_dotenv_candidates", lambda: [])
+        # The request throttle and backoff must not slow the suite down.
+        mp.setattr(llm_client, "wait", lambda seconds: None)
+        yield
 
 
 def cards_in(user: str) -> list[dict[str, Any]]:

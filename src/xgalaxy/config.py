@@ -112,6 +112,9 @@ class ClusteringConfig(_Section):
     min_samples: int | None
     max_cluster_size: int | None
     naming_sample: int
+    naming_provider: Literal["llm", "template"]
+    naming_prompt_version: str
+    naming_clusters_per_request: int
     naming_dominant_share: float
     naming_close_range: float
     naming_long_range: float

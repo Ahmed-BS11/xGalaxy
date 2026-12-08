@@ -25,6 +25,7 @@ class PathsConfig(_Section):
     web_data_dir: Path
     reports_dir: Path
     eval_dir: Path
+    search_queries: Path
     highlights_csv: Path
     decisions_md: Path
 

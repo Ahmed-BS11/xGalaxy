@@ -8,6 +8,7 @@ paths:
   web_data_dir: web/public/data
   reports_dir: reports
   eval_dir: eval
+  search_queries: eval/search_queries.yaml  # natural-language queries + label filters
   highlights_csv: curation/highlights.csv
   decisions_md: docs/decisions.md
 

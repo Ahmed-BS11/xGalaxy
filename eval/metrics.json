@@ -1,0 +1,341 @@
+{
+  "ablation": [
+    {
+      "agreement": {
+        "body_part": 0.249896,
+        "cutback": 0.499931,
+        "header": 0.499931,
+        "long_range": 0.499931,
+        "play_pattern": 0.110988,
+        "shot_type": 0.249896,
+        "solo_run": 0.499931,
+        "team_move": 0.499931,
+        "technique": 0.142739
+      },
+      "leaky": false,
+      "mean": 0.361464,
+      "n_goals": 7244,
+      "name": "random",
+      "view": null
+    },
+    {
+      "agreement": {
+        "body_part": 0.381027,
+        "cutback": 0.63334,
+        "header": 0.717942,
+        "long_range": 0.734522,
+        "play_pattern": 0.430107,
+        "shot_type": 0.776644,
+        "solo_run": 0.576561,
+        "team_move": 0.838842,
+        "technique": 0.179513
+      },
+      "leaky": false,
+      "mean": 0.585389,
+      "n_goals": 7244,
+      "name": "geometry",
+      "view": "geometry"
+    },
+    {
+      "agreement": {
+        "body_part": 0.312327,
+        "cutback": 0.502139,
+        "header": 0.53083,
+        "long_range": 0.511066,
+        "play_pattern": 0.137264,
+        "shot_type": 0.298255,
+        "solo_run": 0.508541,
+        "team_move": 0.555239,
+        "technique": 0.155488
+      },
+      "leaky": false,
+      "mean": 0.390127,
+      "n_goals": 7244,
+      "name": "semantic-template",
+      "view": "semantic_template"
+    },
+    {
+      "agreement": {
+        "body_part": 0.310555,
+        "cutback": 0.56869,
+        "header": 0.541316,
+        "long_range": 0.520818,
+        "play_pattern": 0.148521,
+        "shot_type": 0.320609,
+        "solo_run": 0.520715,
+        "team_move": 0.636504,
+        "technique": 0.15402
+      },
+      "leaky": false,
+      "mean": 0.413527,
+      "n_goals": 7244,
+      "name": "semantic-masked",
+      "view": "semantic_masked"
+    },
+    {
+      "agreement": {
+        "body_part": 0.421003,
+        "cutback": 0.546241,
+        "header": 0.709122,
+        "long_range": 0.550351,
+        "play_pattern": 0.273569,
+        "shot_type": 0.486868,
+        "solo_run": 0.513575,
+        "team_move": 0.574526,
+        "technique": 0.320643
+      },
+      "leaky": true,
+      "mean": 0.488433,
+      "n_goals": 7244,
+      "name": "semantic-full",
+      "view": "semantic_full"
+    },
+    {
+      "agreement": {
+        "body_part": 0.385989,
+        "cutback": 0.649029,
+        "header": 0.714536,
+        "long_range": 0.721339,
+        "play_pattern": 0.427485,
+        "shot_type": 0.776866,
+        "solo_run": 0.583333,
+        "team_move": 0.843629,
+        "technique": 0.182229
+      },
+      "leaky": false,
+      "mean": 0.587159,
+      "n_goals": 7244,
+      "name": "fused",
+      "view": "fused"
+    }
+  ],
+  "clusters": {
+    "n_clusters": 49,
+    "nmi": {
+      "body_part": 0.07305,
+      "cutback": 0.023877,
+      "header": 0.071575,
+      "long_range": 0.039201,
+      "play_pattern": 0.335832,
+      "shot_type": 0.253112,
+      "solo_run": 0.009257,
+      "team_move": 0.137373,
+      "technique": 0.043711
+    },
+    "noise_share": 0.30508,
+    "shuffled_nmi": {
+      "body_part": 0.006435,
+      "cutback": 0.003825,
+      "header": 0.002089,
+      "long_range": 0.002878,
+      "play_pattern": 0.013665,
+      "shot_type": 0.006157,
+      "solo_run": 0.002652,
+      "team_move": 0.002592,
+      "technique": 0.014039
+    }
+  },
+  "figures": [
+    "figures/showcase_1_f7c68c94-1db5-477f-aabe-f97733605571.png",
+    "figures/showcase_2_bf03dfcf-f281-4646-98de-620649a1308b.png",
+    "figures/showcase_3_2cb44ea0-08a7-462d-aa08-ba89c1f6ef17.png",
+    "figures/showcase_4_bc51838b-e9eb-422f-8e73-c8409f40b5b4.png",
+    "figures/showcase_5_526c3ca4-4c66-4849-bd52-3b0e21b8823c.png",
+    "figures/showcase_6_ef86f4d9-7acd-4ed0-a5ec-9129079e8fbe.png"
+  ],
+  "k": 10,
+  "labels": [
+    {
+      "derived": false,
+      "n_positive": null,
+      "n_values": 7,
+      "name": "technique",
+      "prior": 0.142739
+    },
+    {
+      "derived": false,
+      "n_positive": null,
+      "n_values": 4,
+      "name": "body_part",
+      "prior": 0.249896
+    },
+    {
+      "derived": false,
+      "n_positive": null,
+      "n_values": 9,
+      "name": "play_pattern",
+      "prior": 0.110988
+    },
+    {
+      "derived": false,
+      "n_positive": null,
+      "n_values": 4,
+      "name": "shot_type",
+      "prior": 0.249896
+    },
+    {
+      "derived": true,
+      "n_positive": 286,
+      "n_values": 2,
+      "name": "long_range",
+      "prior": 0.499931
+    },
+    {
+      "derived": true,
+      "n_positive": 1787,
+      "n_values": 2,
+      "name": "team_move",
+      "prior": 0.499931
+    },
+    {
+      "derived": true,
+      "n_positive": 58,
+      "n_values": 2,
+      "name": "solo_run",
+      "prior": 0.499931
+    },
+    {
+      "derived": true,
+      "n_positive": 309,
+      "n_values": 2,
+      "name": "cutback",
+      "prior": 0.499931
+    },
+    {
+      "derived": true,
+      "n_positive": 1101,
+      "n_values": 2,
+      "name": "header",
+      "prior": 0.499931
+    }
+  ],
+  "n_goals": 7244,
+  "search": {
+    "k": 10,
+    "mean_precision": 0.645,
+    "results": [
+      {
+        "filters": "body_part=Head, play_pattern=From Corner",
+        "n_matching": 397,
+        "precision": 0.9,
+        "query": "header from a corner"
+      },
+      {
+        "filters": "body_part=Head, play_pattern=From Free Kick",
+        "n_matching": 270,
+        "precision": 0.6,
+        "query": "header from a free kick"
+      },
+      {
+        "filters": "body_part=Head, play_pattern=From Throw In",
+        "n_matching": 145,
+        "precision": 0.7,
+        "query": "header from a long throw-in"
+      },
+      {
+        "filters": "technique=Diving Header",
+        "n_matching": 56,
+        "precision": 1.0,
+        "query": "diving header"
+      },
+      {
+        "filters": "shot_type=Penalty",
+        "n_matching": 577,
+        "precision": 1.0,
+        "query": "penalty kick"
+      },
+      {
+        "filters": "shot_type=Penalty, body_part=Left Foot",
+        "n_matching": 165,
+        "precision": 0.5,
+        "query": "left-footed penalty"
+      },
+      {
+        "filters": "shot_type=Free Kick",
+        "n_matching": 232,
+        "precision": 1.0,
+        "query": "direct free kick goal"
+      },
+      {
+        "filters": "shot_type=Free Kick, body_part=Left Foot",
+        "n_matching": 103,
+        "precision": 0.3,
+        "query": "left-footed free kick over the wall"
+      },
+      {
+        "filters": "long_range=true",
+        "n_matching": 286,
+        "precision": 0.2,
+        "query": "long-range strike from outside the box"
+      },
+      {
+        "filters": "long_range=true, body_part=Right Foot",
+        "n_matching": 189,
+        "precision": 0.0,
+        "query": "right-footed shot from distance"
+      },
+      {
+        "filters": "technique=Lob",
+        "n_matching": 181,
+        "precision": 0.3,
+        "query": "chip over the goalkeeper"
+      },
+      {
+        "filters": "technique=Overhead Kick",
+        "n_matching": 33,
+        "precision": 0.0,
+        "query": "bicycle kick"
+      },
+      {
+        "filters": "technique=Backheel",
+        "n_matching": 27,
+        "precision": 0.9,
+        "query": "backheel finish"
+      },
+      {
+        "filters": "technique=Volley, body_part=Left Foot",
+        "n_matching": 183,
+        "precision": 0.3,
+        "query": "left-footed volley"
+      },
+      {
+        "filters": "technique=Half Volley",
+        "n_matching": 901,
+        "precision": 1.0,
+        "query": "half volley"
+      },
+      {
+        "filters": "technique=Volley|Half Volley, play_pattern=From Corner",
+        "n_matching": 267,
+        "precision": 1.0,
+        "query": "volley from a corner"
+      },
+      {
+        "filters": "play_pattern=From Counter",
+        "n_matching": 477,
+        "precision": 1.0,
+        "query": "goal on the counter-attack"
+      },
+      {
+        "filters": "team_move=true",
+        "n_matching": 1787,
+        "precision": 0.9,
+        "query": "goal after a long passing move"
+      },
+      {
+        "filters": "solo_run=true",
+        "n_matching": 58,
+        "precision": 0.3,
+        "query": "solo run past several defenders"
+      },
+      {
+        "filters": "cutback=true",
+        "n_matching": 309,
+        "precision": 1.0,
+        "query": "cutback finished first time"
+      }
+    ],
+    "target": 0.6,
+    "view": "semantic_full"
+  }
+}

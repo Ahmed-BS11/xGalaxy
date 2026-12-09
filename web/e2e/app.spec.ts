@@ -137,6 +137,13 @@ test.describe("star map on the fixture bundle", () => {
     await page.mouse.move(5, 790);
     await expect(card).toBeHidden();
     await expect(page.locator("iframe")).toHaveCount(0);
+    // Coming back waits the full delay again.
+    await page.evaluate(() => delete (window as unknown as { __clipAt?: number }).__clipAt);
+    const t1 = await page.evaluate(() => performance.now());
+    await page.mouse.move(p.x, p.y, { steps: 2 });
+    await expect(card.getByTestId("clip-preview")).toHaveCount(1);
+    const again = await page.evaluate(() => (window as unknown as { __clipAt?: number }).__clipAt!);
+    expect(again - t1).toBeGreaterThanOrEqual(300);
   });
 
   test("a star without a clip keeps the replay and embeds nothing", async ({ app: page }) => {

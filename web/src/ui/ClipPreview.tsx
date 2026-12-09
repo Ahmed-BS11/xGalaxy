@@ -13,15 +13,21 @@ import type { Highlight } from "../bundle/types";
 import { SETTINGS } from "../settings";
 import { clipEnd, EMBED_ORIGIN, LISTENING, loopAction, parsePlayerMessage, playerCommand, youtubeClipUrl } from "./youtube";
 
-/** True once `key` has stayed the same for `delayMs`; false again as soon as it changes. */
+/**
+ * True once `key` has stayed the same for `delayMs`; false again as soon as it changes.
+ *
+ * Reset during render on every change (null included), so returning to a star that
+ * had settled earlier waits the full delay again instead of embedding at once.
+ */
 export function useSettled(key: unknown, delayMs: number): boolean {
-  const [settled, setSettled] = useState<unknown>(undefined);
+  const [state, setState] = useState<{ key: unknown; settled: boolean }>({ key, settled: false });
+  if (state.key !== key) setState({ key, settled: false });
   useEffect(() => {
     if (key === null || key === undefined) return;
-    const timer = setTimeout(() => setSettled(key), delayMs);
+    const timer = setTimeout(() => setState((s) => (s.key === key ? { key, settled: true } : s)), delayMs);
     return () => clearTimeout(timer);
   }, [key, delayMs]);
-  return key !== null && key !== undefined && settled === key;
+  return key !== null && key !== undefined && state.key === key && state.settled;
 }
 
 export function ClipPreview({ highlight }: { highlight: Highlight }) {

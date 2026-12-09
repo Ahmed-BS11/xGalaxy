@@ -72,6 +72,7 @@ export function StressPoints({ count, radius }: { count: number; radius: number 
     g.setAttribute("aColor", new BufferAttribute(col, 3));
     g.setAttribute("aLit", new BufferAttribute(new Float32Array(n).fill(1), 1));
     g.setAttribute("aHighlight", new BufferAttribute(new Float32Array(n), 1));
+    g.setAttribute("aClip", new BufferAttribute(new Float32Array(n), 1));
     return g;
   }, [count, radius]);
   const material = useMemo(() => makeStarMaterial(dpr), [dpr]);

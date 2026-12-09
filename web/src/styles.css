@@ -10,6 +10,8 @@
   --muted: #8d97b3;
   --accent: #ffd27a;
   --accent-2: #8fc4ff;
+  /* Stars and cards with a real-footage clip; kept in step with CLIP_TINT in scene/starMaterial.ts. */
+  --clip: #ff8a7a;
   --pitch: #0d2a1e;
   --pitch-line: rgba(220, 240, 230, 0.42);
   --radius: 12px;

@@ -7,7 +7,7 @@
  */
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
-import { Vector3, type LineSegments } from "three";
+import { Vector3, type LineSegments, type Points } from "three";
 import type { InitialBundle } from "../bundle/loader";
 import { useApp } from "../state/store";
 import { fpsMeter } from "./DevStats";
@@ -17,6 +17,8 @@ export interface XGalaxyTestHandle {
   nGoals: number;
   /** Client (CSS pixel) coordinates of a star, or null when it is behind the camera. */
   starScreen(row: number): { x: number; y: number } | null;
+  /** Stars currently marked as having a clip (the aClip attribute of the star layer). */
+  clipStars(): number;
   /** Segments currently drawn by Find similar. */
   neighborSegments(): number;
   fps(): number;
@@ -44,6 +46,14 @@ export function TestHooks({ bundle }: { bundle: InitialBundle }) {
         if (v.z > 1) return null;
         const rect = gl.domElement.getBoundingClientRect();
         return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
+      },
+      clipStars() {
+        const stars = scene.getObjectByName("goal-stars") as Points | undefined;
+        const attr = stars?.geometry.getAttribute("aClip");
+        if (!attr) return 0;
+        let n = 0;
+        for (let i = 0; i < attr.count; i++) if (attr.getX(i) > 0) n++;
+        return n;
       },
       neighborSegments() {
         const lines = scene.getObjectByName("neighbor-lines") as LineSegments | undefined;

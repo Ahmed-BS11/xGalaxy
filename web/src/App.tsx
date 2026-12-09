@@ -6,6 +6,7 @@ import { BundleClient } from "./bundle/loader";
 import { DATA_URL, SETTINGS } from "./settings";
 import { Galaxy } from "./scene/Galaxy";
 import { StatsOverlay } from "./scene/DevStats";
+import { useLoadClips } from "./state/clips";
 import { formatLink, parseLink } from "./state/deepLink";
 import { useApp } from "./state/store";
 import { FiltersPanel } from "./ui/Filters";
@@ -55,6 +56,8 @@ function useLinkSync(): void {
 export function App() {
   useBundle();
   useLinkSync();
+  // After the initial load, not part of it: marks stars with a clip once it arrives.
+  useLoadClips(useApp((s) => s.client));
   const bundle = useApp((s) => s.bundle);
   const error = useApp((s) => s.loadError);
   const home = useApp((s) => s.home);

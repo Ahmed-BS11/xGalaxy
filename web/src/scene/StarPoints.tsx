@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, type Points } from "three";
 import type { InitialBundle } from "../bundle/loader";
+import { useClips } from "../state/clips";
 import { useLit } from "../state/derived";
 import { useApp } from "../state/store";
 import { SETTINGS } from "../settings";
@@ -26,6 +27,7 @@ export function buildStarGeometry(bundle: Pick<InitialBundle, "positions" | "bri
   geometry.setAttribute("aColor", new BufferAttribute(colors, 3));
   geometry.setAttribute("aLit", new BufferAttribute(new Float32Array(n).fill(1), 1));
   geometry.setAttribute("aHighlight", new BufferAttribute(new Float32Array(n), 1));
+  geometry.setAttribute("aClip", new BufferAttribute(new Float32Array(n), 1));
   geometry.computeBoundingSphere();
   return geometry;
 }
@@ -63,6 +65,7 @@ export function StarPoints({ bundle }: { bundle: InitialBundle }) {
   const view = useApp((s) => s.view);
   const setHover = useApp((s) => s.setHover);
   const select = useApp((s) => s.select);
+  const clips = useClips((s) => s.clips);
 
   useEffect(() => {
     raycaster.params.Points = { threshold: SETTINGS.stars.pickThreshold };
@@ -80,6 +83,15 @@ export function StarPoints({ bundle }: { bundle: InitialBundle }) {
   }, [lit, geometry]);
 
   useEffect(() => {
+    if (!clips) return;
+    const attr = geometry.getAttribute("aClip") as BufferAttribute;
+    const arr = attr.array as Float32Array;
+    arr.fill(0);
+    for (const row of clips.keys()) if (row < arr.length) arr[row] = 1;
+    attr.needsUpdate = true;
+  }, [clips, geometry]);
+
+  useEffect(() => {
     const attr = geometry.getAttribute("aHighlight") as BufferAttribute;
     const arr = attr.array as Float32Array;
     arr.fill(0);
@@ -94,6 +106,7 @@ export function StarPoints({ bundle }: { bundle: InitialBundle }) {
   return (
     <points
       ref={ref}
+      name="goal-stars"
       geometry={geometry}
       material={material}
       frustumCulled={false}

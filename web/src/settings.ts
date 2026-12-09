@@ -113,9 +113,13 @@ export const SETTINGS = {
     /** Shift multiplies the speed by up to boostFactor, ramping in at boostRate (1/s). */
     boostFactor: 7,
     boostRate: 1.8,
-    /** Mouse look: radians per pixel, and how fast the view catches up with the mouse (1/s). */
-    lookSensitivity: 0.0024,
-    lookRate: 16,
+    /**
+     * Mouse look: radians per pixel (a 750 px drag turns ~180 degrees), and how fast
+     * the view catches up with the mouse (1/s): quick enough to steer while flying,
+     * with just enough smoothing to hide mouse jitter.
+     */
+    lookSensitivity: 0.0042,
+    lookRate: 30,
     /** Pointer travel (px) that turns a press into a drag-look instead of a click. */
     dragThresholdPx: 4,
     /** Two-finger pinch: world units moved per pixel of spread change, times the cruise ratio. */

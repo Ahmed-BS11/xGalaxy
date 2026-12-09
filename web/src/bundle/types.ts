@@ -7,7 +7,7 @@
  */
 
 /** Contract version this site was built for; the manifest must match it. */
-export const CONTRACT_VERSION = 1;
+export const CONTRACT_VERSION = 2;
 
 /** Uint16 cluster value of an unclustered "field star" in attrs.bin. */
 export const NOISE_CLUSTER = 0xffff;
@@ -99,8 +99,8 @@ export interface Meta {
   noise_count: number;
 }
 
-export type NeighborView = "geometry" | "semantic" | "fused";
-export const NEIGHBOR_VIEWS: readonly NeighborView[] = ["geometry", "semantic", "fused"];
+export type NeighborView = "geometry" | "semantic" | "finish" | "fused";
+export const NEIGHBOR_VIEWS: readonly NeighborView[] = ["geometry", "semantic", "finish", "fused"];
 
 export interface Neighbors {
   k: number;

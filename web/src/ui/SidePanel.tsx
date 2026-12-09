@@ -84,6 +84,14 @@ function Facts({ goal }: { goal: GoalDetail }) {
   );
 }
 
+/** What each similarity view compares, in plain words (tooltips of the view switch). */
+export const VIEW_HINTS: Record<NeighborView, string> = {
+  geometry: "Same shape of move: where the build-up went and where the shot came from",
+  semantic: "Similar story in the written description of the goal",
+  finish: "Same finish: technique, body part, delivery, distance and placement",
+  fused: "Move and finish together (the map's own layout)",
+};
+
 function Similar({ bundle, row }: { bundle: InitialBundle; row: number }) {
   const similar = useApp((s) => s.similar);
   const view = useApp((s) => s.view);
@@ -115,7 +123,7 @@ function Similar({ bundle, row }: { bundle: InitialBundle; row: number }) {
                 setView(v);
                 setSimilar(true);
               }}
-              title={`Neighbours by the ${bundle.neighbors.sources[v]} embedding`}
+              title={`${VIEW_HINTS[v]} (${bundle.neighbors.sources[v]} embedding)`}
               data-testid={`view-${v}`}
             >
               {v}

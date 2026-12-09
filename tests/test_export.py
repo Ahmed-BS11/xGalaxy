@@ -102,7 +102,7 @@ def test_bundle_matches_the_contract(bundle):
         assert k.size == int((cluster == k.id).sum())
 
     nbrs = c.Neighbors.model_validate_json((bundle / c.NEIGHBORS).read_bytes())
-    assert set(nbrs.views) == {"geometry", "semantic", "fused"}
+    assert set(nbrs.views) == {"geometry", "semantic", "finish", "fused"}
     for lists in nbrs.views.values():
         assert len(lists) == n
         for i, row in enumerate(lists):
@@ -159,7 +159,7 @@ def test_partial_and_missing_views(prepared, tmp_path):
     (gold / "goal_descriptions.parquet").unlink()
     summary = build_project(cfg)
     assert summary.n_goals == 7
-    assert set(summary.view_coverage) == {"geometry", "semantic_masked"}
+    assert set(summary.view_coverage) == {"geometry", "finish", "semantic_masked"}
     out = export_bundle(cfg).out_dir
     scale = c.SearchScale.model_validate_json((out / c.SEARCH_SCALE).read_bytes())
     assert (scale.n, scale.dim) == (0, 0)

@@ -76,15 +76,16 @@ finish:                           # finish view: how the ball arrived, was struc
 
 fusion:
   weights:                        # view name -> weight; a missing view is a zero block
-    geometry: 0.6
-    semantic_masked: 0.4
+    geometry: 0.5                 # where and how the move unfolded
+    finish: 0.5                   # how the ball was struck and placed (see decisions)
+    semantic_masked: 0.0          # LLM text pulls goals together by team and competition
     visual: 0.0
-  version: f1                     # stored with the fused vectors; bump when fusion changes
+  version: f2                     # stored with the fused vectors; bump when fusion changes
 
 neighbors:
   k: 10
   # Views with their own kNN in gold/neighbors.parquet (fused is always added).
-  views: [geometry, semantic_masked, semantic_full, semantic_template]
+  views: [geometry, finish, semantic_masked, semantic_full, semantic_template]
 
 layout:
   n_components: 3
@@ -133,6 +134,7 @@ export:
   neighbor_views:                 # bundle view -> embedding
     geometry: geometry
     semantic: semantic_masked
+    finish: finish
     fused: fused
 
 eval:

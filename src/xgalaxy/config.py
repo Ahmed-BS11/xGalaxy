@@ -147,7 +147,7 @@ class ExportConfig(_Section):
     goal_shard_size: int
     json_float_decimals: int
     search_view: str
-    neighbor_views: dict[Literal["geometry", "semantic", "fused"], str]
+    neighbor_views: dict[Literal["geometry", "semantic", "finish", "fused"], str]
 
 
 class EvalConfig(_Section):

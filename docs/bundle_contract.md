@@ -123,7 +123,7 @@ competition chip that competition's goals. Names are StatsBomb's full names.
 | `search/vectors.i8.bin` | Int8, `n x dim` row-major | on first search focus |
 | `search/scale.json` | JSON `SearchScale` | with the vectors |
 | `search/ids.json` | JSON `SearchIds` | with the vectors |
-| `highlights.json` | JSON `Highlights` | on panel open (small) |
+| `highlights.json` | JSON `Highlights` | once, right after the initial load (small; marks stars with a clip) |
 
 **Goal shards.** Row `i` lives in shard `floor(i / manifest.goal_shard_size)`, at
 position `i − shard * goal_shard_size` of `goals`.
@@ -181,14 +181,21 @@ full-variant vector are not searchable. With no vectors (`n = 0`) the file is em
 {"rows": [int]}
 ```
 
-**Highlights.** From `curation/highlights.csv` (`goal_id,youtube_id,start_s`); rows
-with a goal id that is not in the bundle are dropped with a warning.
+**Highlights.** From `curation/highlights.csv` (`goal_id,youtube_id,start_s,end_s`);
+`end_s` is optional (the column may be missing or blank). Rows with a goal id that is
+not in the bundle are dropped with a warning; `end_s <= start_s` fails the export.
 
 ```jsonc
-{"highlights": [{"row": 12, "goal_id": "uuid", "youtube_id": "…", "start_s": 42}]}
+{"highlights": [{"row": 12, "goal_id": "uuid", "youtube_id": "…", "start_s": 42, "end_s": 55}]}
+// "end_s": null when the clip has no end. Added within contract 1: readers must treat
+// a missing key like null.
 ```
 
-Embed as `https://www.youtube-nocookie.com/embed/{youtube_id}?start={start_s}`.
+- Side panel: `https://www.youtube-nocookie.com/embed/{youtube_id}?start={start_s}`,
+  plus a link to `https://www.youtube.com/watch?v={youtube_id}&t={start_s}s`.
+- Hover preview (muted, looping, no controls): `…/embed/{youtube_id}?start={start_s}&end={end}&autoplay=1&mute=1&loop=1&playlist={youtube_id}&controls=0&playsinline=1&modestbranding=1&rel=0`,
+  with `end = end_s ?? start_s + clipFallbackS` (`web/src/settings.ts`). The site
+  fetches this file once after the initial load, to mark the stars that have a clip.
 
 ## Determinism
 

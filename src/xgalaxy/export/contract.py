@@ -17,7 +17,7 @@ import datetime as dt
 from typing import Literal
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from xgalaxy.transform.schemas import GameState
 
@@ -279,6 +279,15 @@ class Highlight(_Model):
     goal_id: str
     youtube_id: str
     start_s: int = Field(ge=0)
+    # Optional and last, so contract 1 readers that ignore it keep working: the site
+    # loops a hover preview over [start_s, end_s) and falls back to a fixed length.
+    end_s: int | None = Field(default=None, description="Clip end in seconds; null = open-ended")
+
+    @model_validator(mode="after")
+    def _end_after_start(self) -> Highlight:
+        if self.end_s is not None and self.end_s <= self.start_s:
+            raise ValueError(f"end_s ({self.end_s}) must be after start_s ({self.start_s})")
+        return self
 
 
 class Highlights(_Model):

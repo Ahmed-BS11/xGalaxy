@@ -17,7 +17,12 @@ from bundle_fixture import (
 )
 from xgalaxy.cli import app
 from xgalaxy.export import contract as c
-from xgalaxy.export.bundle import BundleTooLargeError, export_bundle, read_highlights
+from xgalaxy.export.bundle import (
+    BundleTooLargeError,
+    HighlightRow,
+    export_bundle,
+    read_highlights,
+)
 from xgalaxy.project.run import build_project, output_paths
 from xgalaxy.project.schemas import StarRow
 from xgalaxy.transform import io
@@ -137,6 +142,7 @@ def test_bundle_matches_the_contract(bundle):
     highlights = c.Highlights.model_validate_json((bundle / c.HIGHLIGHTS).read_bytes())
     (h,) = highlights.highlights
     assert meta.goal_ids[h.row] == h.goal_id
+    assert (h.youtube_id, h.start_s, h.end_s) == ("fixture-video-id", 30, 42)
 
 
 def test_project_is_cached_until_an_input_changes(prepared, tmp_path):
@@ -200,7 +206,7 @@ def test_export_clears_stale_files(prepared, tmp_path):
 def test_highlights_csv(prepared, tmp_path):
     cfg = prepared(**{"paths.highlights_csv": str(tmp_path / "h" / "x.csv")})
     assert read_highlights(cfg) == []
-    assert (tmp_path / "h" / "x.csv").read_text() == "goal_id,youtube_id,start_s\n"
+    assert (tmp_path / "h" / "x.csv").read_text() == "goal_id,youtube_id,start_s,end_s\n"
     (tmp_path / "h" / "x.csv").write_text("goal,video\n")
     with pytest.raises(ValueError, match="header"):
         read_highlights(cfg)
@@ -208,6 +214,34 @@ def test_highlights_csv(prepared, tmp_path):
     build_project(cfg)
     out = export_bundle(cfg).out_dir
     assert c.Highlights.model_validate_json((out / c.HIGHLIGHTS).read_bytes()).highlights == []
+
+
+def test_highlights_end_s_is_optional(prepared, tmp_path):
+    """end_s is read from the column when present, blank or missing means no clip end."""
+    cfg = prepared(**{"paths.highlights_csv": str(tmp_path / "x.csv")})
+    goal = "6605af47-8d44-4f52-9b8d-65598a9c0ef1"
+    csv_path = tmp_path / "x.csv"
+    csv_path.write_text(f"goal_id,youtube_id,start_s\n{goal},abc,7\n")
+    assert read_highlights(cfg) == [HighlightRow(goal, "abc", 7, None)]
+    csv_path.write_text(f"goal_id,youtube_id,start_s,end_s\n{goal},abc,7,\n")
+    assert read_highlights(cfg) == [HighlightRow(goal, "abc", 7, None)]
+    csv_path.write_text(f"goal_id,youtube_id,start_s,end_s\n{goal}, abc ,7, 19 \n")
+    assert read_highlights(cfg) == [HighlightRow(goal, "abc", 7, 19)]
+    build_project(cfg)
+    out = export_bundle(cfg).out_dir
+    raw = (out / c.HIGHLIGHTS).read_text()
+    assert '"start_s":7,"end_s":19}' in raw
+    (h,) = c.Highlights.model_validate_json(raw).highlights
+    assert (h.goal_id, h.start_s, h.end_s) == (goal, 7, 19)
+    csv_path.write_text(f"goal_id,youtube_id,start_s,end_s\n{goal},abc,7,\n")
+    out = export_bundle(cfg).out_dir
+    assert '"end_s":null' in (out / c.HIGHLIGHTS).read_text()
+
+
+def test_highlight_end_must_follow_start():
+    c.Highlight(row=0, goal_id="g", youtube_id="v", start_s=5, end_s=6)
+    with pytest.raises(ValueError, match="end_s"):
+        c.Highlight(row=0, goal_id="g", youtube_id="v", start_s=5, end_s=5)
 
 
 def test_cli_project_and_export(prepared, tmp_path):

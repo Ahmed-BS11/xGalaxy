@@ -35,7 +35,9 @@ from xgalaxy.transform.schemas import Goal, GoalCard, GoalCardContent, GoalChain
 logger = logging.getLogger(__name__)
 
 DESCRIPTIONS_TABLE = "goal_descriptions.parquet"
-HIGHLIGHTS_HEADER = ("goal_id", "youtube_id", "start_s")
+HIGHLIGHTS_HEADER = ("goal_id", "youtube_id", "start_s", "end_s")
+# end_s was added later and is optional, so a file without the column still reads.
+_HIGHLIGHTS_HEADERS = (HIGHLIGHTS_HEADER, HIGHLIGHTS_HEADER[:3])
 _BYTES_PER_MB = 1_000_000
 
 
@@ -79,8 +81,21 @@ def _load_descriptions(cfg: Config) -> dict[str, dict[str, Any]]:
     return {row["goal_id"]: row for row in df.iter_rows(named=True)}
 
 
-def read_highlights(cfg: Config) -> list[tuple[str, str, int]]:
-    """Rows of curation/highlights.csv; the file is created with its header if absent."""
+@dataclass(frozen=True)
+class HighlightRow:
+    """One curated clip: a goal, its video and the goal moment within it."""
+
+    goal_id: str
+    youtube_id: str
+    start_s: int
+    end_s: int | None = None
+
+
+def read_highlights(cfg: Config) -> list[HighlightRow]:
+    """Rows of curation/highlights.csv; the file is created with its header if absent.
+
+    `end_s` may be missing (older files) or blank (no clip end), both read as None.
+    """
     path = cfg.resolve(cfg.paths.highlights_csv)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -89,9 +104,20 @@ def read_highlights(cfg: Config) -> list[tuple[str, str, int]]:
         return []
     with path.open(encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh)
-        if tuple(reader.fieldnames or ()) != HIGHLIGHTS_HEADER:
+        if tuple(reader.fieldnames or ()) not in _HIGHLIGHTS_HEADERS:
             raise ValueError(f"{path}: header must be {','.join(HIGHLIGHTS_HEADER)}")
-        return [(r["goal_id"].strip(), r["youtube_id"].strip(), int(r["start_s"])) for r in reader]
+        rows = []
+        for r in reader:
+            end = (r.get("end_s") or "").strip()
+            rows.append(
+                HighlightRow(
+                    goal_id=r["goal_id"].strip(),
+                    youtube_id=r["youtube_id"].strip(),
+                    start_s=int(r["start_s"]),
+                    end_s=int(end) if end else None,
+                )
+            )
+        return rows
 
 
 class _Bundle:
@@ -335,13 +361,17 @@ def _search(cfg: Config, goal_ids: list[str]) -> tuple[bytes, c.SearchScale, c.S
 def _highlights(cfg: Config, goal_ids: list[str]) -> c.Highlights:
     rows_of = {goal_id: i for i, goal_id in enumerate(goal_ids)}
     items = []
-    for goal_id, youtube_id, start_s in read_highlights(cfg):
-        if goal_id not in rows_of:
-            logger.warning("highlights: goal %s is not in the bundle; dropped", goal_id)
+    for h in read_highlights(cfg):
+        if h.goal_id not in rows_of:
+            logger.warning("highlights: goal %s is not in the bundle; dropped", h.goal_id)
             continue
         items.append(
             c.Highlight(
-                row=rows_of[goal_id], goal_id=goal_id, youtube_id=youtube_id, start_s=start_s
+                row=rows_of[h.goal_id],
+                goal_id=h.goal_id,
+                youtube_id=h.youtube_id,
+                start_s=h.start_s,
+                end_s=h.end_s,
             )
         )
     return c.Highlights(highlights=sorted(items, key=lambda h: h.row))

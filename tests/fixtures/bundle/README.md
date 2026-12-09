@@ -12,8 +12,9 @@ stages. It lets the frontend be developed and tested without the full data.
   (geometry 32-d; semantic full / masked / template 768-d, the browser model's width),
   so positions, neighbours, clusters and search rankings carry no meaning. Descriptions
   are one template sentence per goal tagged `fixture`; the assister is the passer of
-  the last pass before the shot. `highlights.json` maps one goal to the placeholder
-  video id `fixture-video-id`, which does not exist on YouTube.
+  the last pass before the shot. `highlights.json` maps one goal (row 5) to the placeholder
+  video id `fixture-video-id`, which does not exist on YouTube, clipped to
+  `start_s` 30 and `end_s` 42.
 - **Small-data overrides:** `clustering.min_cluster_size=2` and `clustering.min_samples=2`
   (7 goals cannot form clusters of 25) and `export.goal_shard_size=3` (several shards to exercise sharding).
 - `tests/test_bundle_fixture.py` validates every file against the contract models and

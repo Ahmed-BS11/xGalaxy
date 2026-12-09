@@ -1,0 +1,46 @@
+# Search eval queries (`xgalaxy eval`): what a visitor might type into the search box,
+# with the labels every correct result must have. Keys are eval labels
+# (src/xgalaxy/eval/labels.py); values are StatsBomb values as stored in gold, a list
+# means any of them, and derived labels take true/false. Every filter matches at
+# least 25 goals in the full dataset, so precision@10 can reach 1.0.
+queries:
+  - query: header from a corner
+    filters: {body_part: Head, play_pattern: From Corner}
+  - query: header from a free kick
+    filters: {body_part: Head, play_pattern: From Free Kick}
+  - query: header from a long throw-in
+    filters: {body_part: Head, play_pattern: From Throw In}
+  - query: diving header
+    filters: {technique: Diving Header}
+  - query: penalty kick
+    filters: {shot_type: Penalty}
+  - query: left-footed penalty
+    filters: {shot_type: Penalty, body_part: Left Foot}
+  - query: direct free kick goal
+    filters: {shot_type: Free Kick}
+  - query: left-footed free kick over the wall
+    filters: {shot_type: Free Kick, body_part: Left Foot}
+  - query: long-range strike from outside the box
+    filters: {long_range: true}
+  - query: right-footed shot from distance
+    filters: {long_range: true, body_part: Right Foot}
+  - query: chip over the goalkeeper
+    filters: {technique: Lob}
+  - query: bicycle kick
+    filters: {technique: Overhead Kick}
+  - query: backheel finish
+    filters: {technique: Backheel}
+  - query: left-footed volley
+    filters: {technique: Volley, body_part: Left Foot}
+  - query: half volley
+    filters: {technique: Half Volley}
+  - query: volley from a corner
+    filters: {technique: [Volley, Half Volley], play_pattern: From Corner}
+  - query: goal on the counter-attack
+    filters: {play_pattern: From Counter}
+  - query: goal after a long passing move
+    filters: {team_move: true}
+  - query: solo run past several defenders
+    filters: {solo_run: true}
+  - query: cutback finished first time
+    filters: {cutback: true}

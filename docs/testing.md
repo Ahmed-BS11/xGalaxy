@@ -25,6 +25,21 @@ uv run python -c "from huggingface_hub import hf_hub_download as d; [d('Xenova/j
 uv run pytest -m slow -s   # prints the min cosine
 ```
 
+## Eval
+
+`uv run xgalaxy eval` writes `eval/report.md` and `eval/metrics.json` from gold. It never
+downloads a model: on the full data it embeds the search queries with the jina model from
+the local Hugging Face cache (run with `HF_HUB_OFFLINE=1`).
+
+- CI runs the whole eval stage on the 7-goal fixture through pytest
+  (`tests/test_eval_stage.py`): gold, synthetic views and `project` from
+  `tests/bundle_fixture.py`, and a hash-seeded fake encoder in place of
+  `xgalaxy.embed.semantic.make_encoder`. With 7 goals each has only 6 neighbours, so the
+  test sets `eval.k=5`. The test runs the stage twice and requires byte-identical outputs.
+- Full-data rerun check: `uv run xgalaxy eval --check` compares every number with the
+  previous `eval/metrics.json` and fails (exit 1, files left unchanged) if any moved by
+  more than `eval.rerun_tolerance`.
+
 ## Markers
 
 | Marker | Means | Select with |

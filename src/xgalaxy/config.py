@@ -25,6 +25,7 @@ class PathsConfig(_Section):
     web_data_dir: Path
     reports_dir: Path
     eval_dir: Path
+    search_queries: Path
     highlights_csv: Path
     decisions_md: Path
 
@@ -140,6 +141,7 @@ class ExportConfig(_Section):
 
 class EvalConfig(_Section):
     k: int
+    metres_per_unit: float
     long_range_m: float
     team_move_min_passes: int
     solo_run_min_m: float

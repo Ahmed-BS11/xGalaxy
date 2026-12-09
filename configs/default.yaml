@@ -8,6 +8,7 @@ paths:
   web_data_dir: web/public/data
   reports_dir: reports
   eval_dir: eval
+  search_queries: eval/search_queries.yaml  # natural-language queries + label filters
   highlights_csv: curation/highlights.csv
   decisions_md: docs/decisions.md
 
@@ -126,9 +127,11 @@ export:
 
 eval:
   k: 10
-  long_range_m: 25
+  # StatsBomb pitch units are yards (120 x 80); distances are converted to metres with this.
+  metres_per_unit: 0.9144
+  long_range_m: 25                # shot start to goal centre, metres
   team_move_min_passes: 8
-  solo_run_min_m: 30
+  solo_run_min_m: 30              # the scorer's own carries + dribbles, metres
   solo_run_max_passes: 1
   rerun_tolerance: 0.01
   search_precision_target: 0.6

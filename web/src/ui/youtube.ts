@@ -99,3 +99,19 @@ export function parsePlayerMessage(data: unknown): PlayerInfo | null {
   }
   return null;
 }
+
+/**
+ * The player's error code, if this message reports one. The owner of a clip can
+ * block display on other sites even when the video itself is embeddable (oEmbed
+ * still answers 200): the player then loads and reports 150 or 101 instead of
+ * playing. 100 means removed or private, 2 and 5 a bad request or player error.
+ */
+export function playerError(data: unknown): number | null {
+  if (typeof data !== "string") return null;
+  try {
+    const msg = JSON.parse(data) as { event?: string; info?: unknown };
+    return msg.event === "onError" && typeof msg.info === "number" ? msg.info : null;
+  } catch {
+    return null;
+  }
+}

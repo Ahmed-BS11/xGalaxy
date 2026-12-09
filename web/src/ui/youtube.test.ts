@@ -1,6 +1,7 @@
 // URL shapes of the curated-clip embeds and the hover clip's loop decision.
 import { describe, expect, it } from "vitest";
 import {
+  playerError,
   clipEnd,
   loopAction,
   parsePlayerMessage,
@@ -77,5 +78,16 @@ describe("clip loop", () => {
 
   it("speaks the embed's command protocol", () => {
     expect(JSON.parse(playerCommand("seekTo", [30, true]))).toMatchObject({ event: "command", func: "seekTo", args: [30, true] });
+  });
+});
+
+describe("player errors", () => {
+  it("reads the error code of an onError message and ignores everything else", () => {
+    expect(playerError(JSON.stringify({ event: "onError", info: 150, channel: "widget", id: 1 }))).toBe(150);
+    expect(playerError(JSON.stringify({ event: "onError", info: 101 }))).toBe(101);
+    expect(playerError(JSON.stringify({ event: "infoDelivery", info: { currentTime: 3 } }))).toBeNull();
+    expect(playerError(JSON.stringify({ event: "onError", info: "150" }))).toBeNull();
+    expect(playerError("not json")).toBeNull();
+    expect(playerError({ event: "onError", info: 150 })).toBeNull();
   });
 });

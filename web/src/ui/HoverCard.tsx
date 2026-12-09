@@ -1,12 +1,13 @@
 /**
  * The small card that follows the pointer over a star, with a mini replay
  * that plays once as soon as the goal's shard has loaded. Goals with a curated
- * clip lay a muted real-footage preview over the replay once the pointer rests.
+ * clip lay a muted real-footage preview over the replay once the pointer rests;
+ * if the player reports the clip blocked, the replay stays.
  */
 import type { InitialBundle } from "../bundle/loader";
 import { Replay } from "../replay/Replay";
 import { SETTINGS } from "../settings";
-import { useClip } from "../state/clips";
+import { markClipBlocked, useClip, useClips } from "../state/clips";
 import { useApp } from "../state/store";
 import { ClipPreview, useSettled } from "./ClipPreview";
 import { formatMinute, formatXg, summarize } from "./format";
@@ -20,7 +21,9 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
   const hover = useApp((s) => s.hover);
   const { goal } = useGoal(hover?.row ?? null, SETTINGS.hover.delayMs);
   const clip = useClip(hover?.row ?? null);
-  const showClip = useSettled(clip ? clip.row : null, SETTINGS.hover.clipDelayMs);
+  const blocked = useClips((s) => (clip ? s.blocked.has(clip.row) : false));
+  const playable = clip && !blocked ? clip : null;
+  const showClip = useSettled(playable ? playable.row : null, SETTINGS.hover.clipDelayMs);
   if (!hover) return null;
   const c = summarize(bundle, hover.row);
   const vw = window.innerWidth;
@@ -38,7 +41,7 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
       </p>
       <p className="hover-meta muted">
         {c.competition} {c.season}
-        {clip ? <span className="clip-badge"> · ▶ clip</span> : null}
+        {playable ? <span className="clip-badge"> · ▶ clip</span> : null}
       </p>
       <div className="hover-media">
         {goal && goal.row === hover.row ? (
@@ -47,7 +50,9 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
           <div className="replay replay-mini replay-placeholder" aria-hidden="true" />
         )}
         {/* Over the replay, which stays as the backdrop while the player loads. */}
-        {clip && showClip && clip.row === hover.row ? <ClipPreview key={clip.row} highlight={clip} /> : null}
+        {playable && showClip && playable.row === hover.row ? (
+          <ClipPreview key={playable.row} highlight={playable} onBlocked={() => markClipBlocked(playable.row)} />
+        ) : null}
       </div>
       <dl className="hover-facts">
         <div>

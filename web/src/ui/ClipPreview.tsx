@@ -7,11 +7,24 @@
  * SETTINGS.hover.clipDelayMs; sweeping across the sky never spawns one. There is
  * a single hover card, and this component renders one iframe keyed by row, so at
  * most one preview is ever live; it is torn down as soon as the hover ends or moves.
+ *
+ * A clip whose owner blocks display on other sites reports a player error
+ * instead of playing; `onBlocked` then lets the card fall back to the replay
+ * rather than show the player's error screen.
  */
 import { useEffect, useRef, useState } from "react";
 import type { Highlight } from "../bundle/types";
 import { SETTINGS } from "../settings";
-import { clipEnd, EMBED_ORIGIN, LISTENING, loopAction, parsePlayerMessage, playerCommand, youtubeClipUrl } from "./youtube";
+import {
+  clipEnd,
+  EMBED_ORIGIN,
+  LISTENING,
+  loopAction,
+  parsePlayerMessage,
+  playerCommand,
+  playerError,
+  youtubeClipUrl,
+} from "./youtube";
 
 /**
  * True once `key` has stayed the same for `delayMs`; false again as soon as it changes.
@@ -30,8 +43,10 @@ export function useSettled(key: unknown, delayMs: number): boolean {
   return key !== null && key !== undefined && state.key === key && state.settled;
 }
 
-export function ClipPreview({ highlight }: { highlight: Highlight }) {
+export function ClipPreview({ highlight, onBlocked }: { highlight: Highlight; onBlocked?: (code: number) => void }) {
   const ref = useRef<HTMLIFrameElement>(null);
+  const blockedRef = useRef(onBlocked);
+  blockedRef.current = onBlocked;
   const { fallbackS, loopMarginS, handshakeMs } = SETTINGS.hover.clip;
   const start = highlight.start_s;
   const end = clipEnd(highlight, fallbackS);
@@ -50,6 +65,12 @@ export function ClipPreview({ highlight }: { highlight: Highlight }) {
     }, handshakeMs);
     const onMessage = (e: MessageEvent) => {
       if (e.source !== frame.contentWindow || e.origin !== EMBED_ORIGIN) return;
+      const code = playerError(e.data);
+      if (code !== null) {
+        heard = true;
+        blockedRef.current?.(code);
+        return;
+      }
       const info = parsePlayerMessage(e.data);
       if (!info) return;
       heard = true;

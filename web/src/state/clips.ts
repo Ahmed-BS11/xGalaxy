@@ -13,9 +13,15 @@ import type { Highlight } from "../bundle/types";
 
 interface ClipState {
   clips: Map<number, Highlight> | null;
+  /** Rows whose clip the player refused to show here (owner-blocked, removed): not retried this session. */
+  blocked: ReadonlySet<number>;
 }
 
-export const useClips = create<ClipState>()(() => ({ clips: null }));
+export const useClips = create<ClipState>()(() => ({ clips: null, blocked: new Set<number>() }));
+
+export function markClipBlocked(row: number): void {
+  useClips.setState((s) => (s.blocked.has(row) ? s : { blocked: new Set([...s.blocked, row]) }));
+}
 
 let requested: BundleClient | null = null;
 

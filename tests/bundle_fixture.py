@@ -42,6 +42,7 @@ FIXTURE_OVERRIDES = {
 }
 SYNTHETIC_DIMS = {
     "geometry": 32,
+    "finish": 768,
     "semantic_full": 768,
     "semantic_masked": 768,
     "semantic_template": 768,
@@ -67,9 +68,16 @@ def build_fixture_gold(cfg: Config) -> list[str]:
     return sorted(goals["goal_id"].to_list())
 
 
+# Views added after the first fixture keep a seed of their own, so adding one
+# leaves the synthetic vectors (and the committed neighbours) of the others as they were.
+ADDED_VIEW_SEEDS = {"finish": 1004}
+
+
 def write_synthetic_views(cfg: Config, goal_ids: list[str], views: dict[str, int]) -> None:
-    for i, (view, dim) in enumerate(sorted(views.items())):
-        rng = np.random.default_rng(1000 + i)
+    original = sorted(v for v in views if v not in ADDED_VIEW_SEEDS)
+    for view, dim in sorted(views.items()):
+        seed = ADDED_VIEW_SEEDS.get(view, 1000 + original.index(view) if view in original else 0)
+        rng = np.random.default_rng(seed)
         vectors = l2_normalize(rng.normal(size=(len(goal_ids), dim)))
         write_embeddings(cfg, view, goal_ids, vectors, "fixture")
 

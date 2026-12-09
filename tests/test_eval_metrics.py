@@ -60,3 +60,21 @@ def test_nmi_ignores_noise_and_shuffling_lowers_it():
     assert metrics.noise_share(clusters) == pytest.approx(0.25)
     assert metrics.cluster_nmi(np.array([-1, -1]), np.array([0, 1])) == 0.0
     assert metrics.noise_share(np.array([], dtype=int)) == 0.0
+
+
+def test_share_same_is_a_micro_share_over_chosen_rows():
+    codes = np.array([0, 0, 0, 1])
+    nbrs = np.array([[1, 2], [0, 3], [3, -1], [0, 1]])
+    # Matches: row 0 2/2, row 1 1/2, row 2 0/1, row 3 0/2 -> 3 of 7.
+    assert metrics.share_same(codes, nbrs) == pytest.approx(3 / 7)
+    assert metrics.share_same(codes, nbrs, np.array([0, 1])) == pytest.approx(3 / 4)
+    assert metrics.share_same(codes, np.full((4, 2), -1)) == 0.0
+
+
+def test_random_share_is_the_leave_one_out_prior():
+    codes = np.array([0, 0, 0, 1])
+    # Rows of value 0 see 2 of 3 others alike; the row of value 1 sees none.
+    assert metrics.random_share(codes) == pytest.approx((3 * 2 / 3) / 4)
+    assert metrics.random_share(codes, np.array([3])) == 0.0
+    assert metrics.random_share(codes, np.array([], dtype=np.int64)) == 0.0
+    assert metrics.random_share(np.array([5])) == 0.0

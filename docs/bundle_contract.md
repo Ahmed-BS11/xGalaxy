@@ -44,7 +44,7 @@ reaches the budget; it logs every file's size.
 | `points.bin` | Float32 LE, `n_goals x 3` | star positions `x0,y0,z0,x1,…`, centred, max norm = `meta.radius` (100) |
 | `attrs.bin` | 3 blocks, `4 x n_goals` bytes | cluster, brightness, size (below) |
 | `meta.json` | JSON `Meta` | goal ids, vocabularies, per-goal filter columns, constellations |
-| `neighbors.json` | JSON `Neighbors` | top-k rows per goal for geometry, semantic, fused |
+| `neighbors.json` | JSON `Neighbors` | top-k rows per goal for geometry, semantic, finish, fused |
 | `names.json` | JSON `Names` | search chips: competition, team and player names |
 
 `attrs.bin` layout (Uint16 block first so it starts 2-byte aligned):
@@ -94,14 +94,16 @@ team, player, technique, play pattern) compare the column against vocab indexes.
 ```jsonc
 {
   "k": 10,
-  "sources": {"geometry": "geometry", "semantic": "semantic_masked", "fused": "fused"},
-  "views": {"geometry": [[row, …k], …n], "semantic": [[…], …], "fused": [[…], …]}
+  "sources": {"geometry": "geometry", "semantic": "semantic_masked", "finish": "finish", "fused": "fused"},
+  "views": {"geometry": [[row, …k], …n], "semantic": [[…], …], "finish": [[…], …], "fused": [[…], …]}
 }
 ```
 
 Cosine kNN, nearest first, the goal itself excluded. A goal with no vector in a view
 has an empty list in that view (e.g. while semantic vectors cover only part of the
 goals). `sources` names the embedding behind each view (`export.neighbor_views`).
+Contract 2 added the `finish` view (how the ball was struck and placed); a site built
+for contract 2 refuses a contract 1 bundle, which has no such view.
 
 `names.json`:
 

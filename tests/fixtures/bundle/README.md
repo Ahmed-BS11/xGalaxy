@@ -9,7 +9,7 @@ stages. It lets the frontend be developed and tested without the full data.
 - **Source:** gold tables built from `tests/fixtures/statsbomb/` (open-data commit
   `4b73468fc5b0f1950f9f66fada70ad3a4f9327cb`).
 - **Synthetic parts:** the embedding views are seeded random unit vectors
-  (geometry 32-d; semantic full / masked / template 768-d, the browser model's width),
+  (geometry 32-d; finish and semantic full / masked / template 768-d, the browser model's width),
   so positions, neighbours, clusters and search rankings carry no meaning. Descriptions
   are one template sentence per goal tagged `fixture`; the assister is the passer of
   the last pass before the shot. `highlights.json` maps one goal to the placeholder

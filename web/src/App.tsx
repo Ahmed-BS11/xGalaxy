@@ -1,0 +1,100 @@
+/**
+ * App shell: loads the bundle, then lays the DOM panels over the 3D sky.
+ */
+import { useEffect } from "react";
+import { BundleClient } from "./bundle/loader";
+import { DATA_URL, SETTINGS } from "./settings";
+import { Galaxy } from "./scene/Galaxy";
+import { StatsOverlay } from "./scene/DevStats";
+import { formatLink, parseLink } from "./state/deepLink";
+import { useApp } from "./state/store";
+import { FiltersPanel } from "./ui/Filters";
+import { HoverCard } from "./ui/HoverCard";
+import { SearchBar } from "./ui/SearchBar";
+import { SidePanel } from "./ui/SidePanel";
+
+const params = new URLSearchParams(window.location.search);
+// Dev-only knobs: the stress layer and the stats overlay never ship to visitors by default.
+const STRESS = import.meta.env.DEV ? Math.max(0, Number(params.get("stress") ?? 0) || 0) : 0;
+const SHOW_STATS = import.meta.env.DEV || params.has("stats");
+
+function useBundle(): void {
+  const setBundle = useApp((s) => s.setBundle);
+  const setLoadError = useApp((s) => s.setLoadError);
+  useEffect(() => {
+    const client = new BundleClient(DATA_URL, { shardCacheSize: SETTINGS.bundle.shardCacheSize });
+    client
+      .loadInitial()
+      .then((bundle) => {
+        setBundle(client, bundle);
+        const link = parseLink(window.location.search);
+        if (link.goalId) {
+          const row = bundle.meta.goal_ids.indexOf(link.goalId);
+          if (row >= 0) {
+            if (link.view) useApp.setState({ view: link.view, similar: true });
+            useApp.getState().select(row);
+          }
+        }
+      })
+      .catch((e: unknown) => setLoadError(String(e)));
+  }, [setBundle, setLoadError]);
+}
+
+function useLinkSync(): void {
+  const bundle = useApp((s) => s.bundle);
+  const selected = useApp((s) => s.selected);
+  const view = useApp((s) => s.view);
+  useEffect(() => {
+    if (!bundle) return;
+    const goalId = selected !== null ? (bundle.meta.goal_ids[selected] ?? null) : null;
+    const q = formatLink(window.location.search, { goalId, view });
+    if (q !== window.location.search) window.history.replaceState(null, "", `${window.location.pathname}${q}`);
+  }, [bundle, selected, view]);
+}
+
+export function App() {
+  useBundle();
+  useLinkSync();
+  const bundle = useApp((s) => s.bundle);
+  const error = useApp((s) => s.loadError);
+  const home = useApp((s) => s.home);
+
+  if (error) {
+    return (
+      <main className="splash">
+        <h1>xGalaxy</h1>
+        <p className="error">Could not load the star map: {error}</p>
+      </main>
+    );
+  }
+  if (!bundle) {
+    return (
+      <main className="splash" aria-busy="true">
+        <h1>xGalaxy</h1>
+        <p className="muted">Charting the sky…</p>
+      </main>
+    );
+  }
+  return (
+    <main className="app" data-testid="app-ready">
+      <Galaxy bundle={bundle} stress={STRESS} />
+      <header className="topbar">
+        <button type="button" className="brand" onClick={home} title="Back to the whole sky">
+          <span className="brand-name">xGalaxy</span>
+          <span className="brand-sub muted">
+            {bundle.manifest.n_goals.toLocaleString()} goals · {bundle.meta.constellations.length} constellations
+          </span>
+        </button>
+        <SearchBar bundle={bundle} />
+      </header>
+      <FiltersPanel bundle={bundle} />
+      <footer className="legend muted">
+        Each star is a goal. Brighter = less likely (1 − xG). Hover to replay, click for details, drag to orbit.
+        <span className="credit"> Data: StatsBomb open data.</span>
+      </footer>
+      <HoverCard bundle={bundle} />
+      <SidePanel bundle={bundle} />
+      {SHOW_STATS ? <StatsOverlay /> : null}
+    </main>
+  );
+}

@@ -11,4 +11,9 @@ web/dist/
 .coverage 
 
 # Full-data web bundle: rebuilt by `xgalaxy export`, too large for git.
-web/public/data/
+# No trailing slash, so a symlink to a bundle elsewhere is ignored too.
+web/public/data
+
+# Playwright run artifacts.
+web/test-results/
+web/playwright-report/

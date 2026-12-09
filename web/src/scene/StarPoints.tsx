@@ -1,0 +1,122 @@
+/**
+ * The goal stars: one THREE.Points over every bundle row.
+ *
+ * Hover and click raycast against this object (three's Points raycast with a
+ * world-space threshold); the nearest star to the ray wins, preferring lit ones,
+ * so dimmed stars behind a filtered set do not steal the pointer.
+ */
+import { useEffect, useMemo, useRef } from "react";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { BufferAttribute, BufferGeometry, type Points } from "three";
+import type { InitialBundle } from "../bundle/loader";
+import { useLit } from "../state/derived";
+import { useApp } from "../state/store";
+import { SETTINGS } from "../settings";
+import { clusterColor } from "./colors";
+import { makeStarMaterial } from "./starMaterial";
+
+export function buildStarGeometry(bundle: Pick<InitialBundle, "positions" | "brightness" | "size" | "cluster">): BufferGeometry {
+  const n = bundle.brightness.length;
+  const geometry = new BufferGeometry();
+  const colors = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) colors.set(clusterColor(bundle.cluster[i]!), i * 3);
+  geometry.setAttribute("position", new BufferAttribute(bundle.positions, 3));
+  geometry.setAttribute("aBrightness", new BufferAttribute(bundle.brightness, 1));
+  geometry.setAttribute("aSize", new BufferAttribute(bundle.size, 1));
+  geometry.setAttribute("aColor", new BufferAttribute(colors, 3));
+  geometry.setAttribute("aLit", new BufferAttribute(new Float32Array(n).fill(1), 1));
+  geometry.setAttribute("aHighlight", new BufferAttribute(new Float32Array(n), 1));
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+interface StarHit {
+  index: number;
+  distanceToRay: number;
+}
+
+function pickStar(e: ThreeEvent<PointerEvent | MouseEvent>, object: Points | null, lit: Uint8Array | null): number | null {
+  let best: StarHit | null = null;
+  let bestLit = false;
+  for (const hit of e.intersections) {
+    if (hit.object !== object || hit.index === undefined) continue;
+    const isLit = lit ? lit[hit.index] === 1 : true;
+    const d = hit.distanceToRay ?? Infinity;
+    if (!best || (isLit && !bestLit) || (isLit === bestLit && d < best.distanceToRay)) {
+      best = { index: hit.index, distanceToRay: d };
+      bestLit = isLit;
+    }
+  }
+  return best ? best.index : null;
+}
+
+export function StarPoints({ bundle }: { bundle: InitialBundle }) {
+  const ref = useRef<Points>(null);
+  const dpr = useThree((s) => s.viewport.dpr);
+  const raycaster = useThree((s) => s.raycaster);
+  const geometry = useMemo(() => buildStarGeometry(bundle), [bundle]);
+  const material = useMemo(() => makeStarMaterial(dpr), [dpr]);
+  const lit = useLit();
+  const hover = useApp((s) => s.hover);
+  const selected = useApp((s) => s.selected);
+  const similar = useApp((s) => s.similar);
+  const view = useApp((s) => s.view);
+  const setHover = useApp((s) => s.setHover);
+  const select = useApp((s) => s.select);
+
+  useEffect(() => {
+    raycaster.params.Points = { threshold: SETTINGS.stars.pickThreshold };
+  }, [raycaster]);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => material.dispose(), [material]);
+
+  useEffect(() => {
+    if (!lit) return;
+    const attr = geometry.getAttribute("aLit") as BufferAttribute;
+    const arr = attr.array as Float32Array;
+    for (let i = 0; i < lit.length; i++) arr[i] = lit[i]!;
+    attr.needsUpdate = true;
+  }, [lit, geometry]);
+
+  useEffect(() => {
+    const attr = geometry.getAttribute("aHighlight") as BufferAttribute;
+    const arr = attr.array as Float32Array;
+    arr.fill(0);
+    if (selected !== null) {
+      if (similar) for (const r of bundle.neighbors.views[view][selected] ?? []) arr[r] = 0.45;
+      arr[selected] = 1;
+    }
+    if (hover) arr[hover.row] = Math.max(arr[hover.row] ?? 0, 0.8);
+    attr.needsUpdate = true;
+  }, [geometry, bundle, hover, selected, similar, view]);
+
+  return (
+    <points
+      ref={ref}
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+      onPointerMove={(e) => {
+        const row = pickStar(e, ref.current, lit);
+        if (row === null) return;
+        e.stopPropagation();
+        const cur = useApp.getState().hover;
+        if (!cur || cur.row !== row) setHover({ row, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY });
+        document.body.style.cursor = "pointer";
+      }}
+      onPointerOut={() => {
+        setHover(null);
+        document.body.style.cursor = "";
+      }}
+      onClick={(e) => {
+        // r3f reports pointer travel since pointerdown; a drag rotates, it does not select.
+        if (e.delta > 4) return;
+        const row = pickStar(e, ref.current, lit);
+        if (row === null) return;
+        e.stopPropagation();
+        select(row);
+      }}
+    />
+  );
+}

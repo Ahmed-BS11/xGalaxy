@@ -162,6 +162,8 @@ class EvalConfig(_Section):
     showcase_goal_ids: list[str]
     showcase_neighbours: int
     figure_dpi: int
+    stated_labels: dict[str, list[str]]
+    set_piece_patterns: list[str]
 
 
 class Config(_Section):

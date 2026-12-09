@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from xgalaxy.config import Config
 from xgalaxy.eval.labels import LABELS
-from xgalaxy.eval.run import EvalMetrics
+from xgalaxy.eval.run import CONTEXT, EvalMetrics
 
-LEAKY_MARK = "†"
+STATED_MARK = "†"
 
 
 def _f(value: float) -> str:
@@ -50,7 +50,8 @@ def _labels_section(cfg: Config, m: EvalMetrics) -> list[str]:
     return [
         "## Labels",
         "",
-        "How each goal was scored, from gold. None of these fields is fed to the geometry view.",
+        "How each goal was scored, from gold. None of these fields is fed to the geometry view; "
+        "the finish view states some of them on purpose (see the ablation).",
         f"Distances use StatsBomb pitch units (yards) x {cfg.eval.metres_per_unit} m.",
         "",
         *_table(["Label", "Definition", "Size", "Random agreement"], rows),
@@ -61,8 +62,11 @@ def _labels_section(cfg: Config, m: EvalMetrics) -> list[str]:
 def _ablation_section(m: EvalMetrics) -> list[str]:
     rows = []
     for row in m.ablation:
-        name = f"{row.name} {LEAKY_MARK}" if row.leaky else row.name
-        rows.append([name, *(_f(row.agreement[lab]) for lab in LABELS), f"**{_f(row.mean)}**"])
+        cells = [
+            _f(row.agreement[lab]) + (f" {STATED_MARK}" if lab in row.stated else "")
+            for lab in LABELS
+        ]
+        rows.append([row.name, *cells, f"**{_f(row.mean)}**", f"**{_f(row.held_out_mean)}**"])
     lines = [
         f"## Ablation: agreement@{m.k}",
         "",
@@ -70,23 +74,17 @@ def _ablation_section(m: EvalMetrics) -> list[str]:
         "value and then over values (macro). `random` is the expected score of uniformly random "
         "neighbours, i.e. the label prior.",
         "",
-        *_table(["View", *LABELS, "Mean"], rows),
+        f"{STATED_MARK} The view's input states this label outright (a category or flag in its "
+        "text, `eval.stated_labels`), so agreement on it is partly given. Held-out mean averages "
+        "only the labels the row does not state; fused states what its weighted views state.",
+        "",
+        *_table(["View", *LABELS, "Mean", "Held-out mean"], rows),
         "",
     ]
-    by_name = {r.name: r for r in m.ablation}
-    masked, full = by_name.get("semantic-masked"), by_name.get("semantic-full")
-    if masked and full:
-        gap = ", ".join(
-            f"{lab} {_f(full.agreement[lab])} vs {_f(masked.agreement[lab])}"
-            for lab in ("technique", "body_part")
-        )
-        lines += [
-            f"{LEAKY_MARK} Leaky: full descriptions name the technique and body part, so "
-            f"semantic-full neighbours share them for free ({gap} for masked); the headline "
-            "semantic row is semantic-masked, and fused uses masked.",
-            "",
-        ]
-    random = by_name.get("random")
+    stated = [f"{r.name}: {', '.join(r.stated)}" for r in m.ablation if r.stated]
+    if stated:
+        lines += [f"Stated labels: {'; '.join(stated)}.", ""]
+    random = next((r for r in m.ablation if r.view is None), None)
     if random:
         below = [
             f"{r.name} on {lab} ({_f(r.agreement[lab])} vs {_f(random.agreement[lab])})"
@@ -97,6 +95,23 @@ def _ablation_section(m: EvalMetrics) -> list[str]:
         ]
         lines += [f"Below random: {'; '.join(below) if below else 'none'}.", ""]
     return lines
+
+
+def _context_section(m: EvalMetrics) -> list[str]:
+    rows = [[r.name, *(_f(r.context[key]) for key in CONTEXT)] for r in m.ablation if r.context]
+    return [
+        f"## Context: what neighbours share besides the labels (share of {m.k} neighbours)",
+        "",
+        "Same team and same competition show whether a view groups goals by who and where "
+        "they were scored rather than how (lower is better; `random` is chance). The last "
+        "column takes open-play goals with an unusual technique (anything but Normal: "
+        "volleys, half-volleys, chips, overhead kicks, diving headers, backheels) and asks how "
+        "many of their neighbours used the same technique; finish and fused state the "
+        "technique, so there it is partly given.",
+        "",
+        *_table(["View", "Same team", "Same competition", "Unusual technique, open play"], rows),
+        "",
+    ]
 
 
 def _cluster_section(m: EvalMetrics) -> list[str]:
@@ -162,6 +177,7 @@ def render_report(cfg: Config, m: EvalMetrics) -> str:
         "",
         *_labels_section(cfg, m),
         *_ablation_section(m),
+        *_context_section(m),
         *_cluster_section(m),
         *_search_section(m),
         *_figures_section(m),

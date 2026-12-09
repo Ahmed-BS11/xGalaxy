@@ -28,6 +28,8 @@ from xgalaxy.eval.search import QueryResult, evaluate_search, load_queries
 from xgalaxy.project.run import FUSED_VIEW, output_paths
 from xgalaxy.project.schemas import NeighborRow, StarRow
 from xgalaxy.transform import io
+from xgalaxy.transform.gold import TABLE_FILES
+from xgalaxy.transform.schemas import Goal
 
 logger = logging.getLogger(__name__)
 
@@ -43,10 +45,12 @@ ABLATION_ROWS: tuple[tuple[str, str | None], ...] = (
     ("semantic-template", "semantic_template"),
     ("semantic-masked", "semantic_masked"),
     ("semantic-full", "semantic_full"),
+    ("finish", "finish"),
     ("fused", FUSED_VIEW),
 )
-# Full descriptions name technique and body part, so their neighbours share them for free.
-LEAKY_ROWS = frozenset({"semantic-full"})
+# Context columns: is a view grouping goals by who and where they were scored,
+# and do open-play goals with an unusual technique find the same technique?
+CONTEXT = ("same_team", "same_competition", "open_play_technique")
 
 
 class _Model(BaseModel):
@@ -65,9 +69,11 @@ class AblationRow(_Model):
     name: str
     view: str | None
     n_goals: int
-    leaky: bool
+    stated: list[str]  # labels the view's input states outright (`eval.stated_labels`)
     agreement: dict[str, float]
     mean: float
+    held_out_mean: float  # over the labels not in `stated`
+    context: dict[str, float]
 
 
 class ClusterScores(_Model):
@@ -163,14 +169,56 @@ def _label_summaries(labels: pl.DataFrame) -> list[LabelSummary]:
     return out
 
 
+def stated_labels(cfg: Config, view: str | None) -> list[str]:
+    """Labels a view's input states; fused states those of every view it weights."""
+    if view is None:
+        return []
+    weighted = [v for v, w in cfg.fusion.weights.items() if w > 0]
+    sources = weighted if view == FUSED_VIEW else [view]
+    stated = {lab for v in sources for lab in cfg.eval.stated_labels.get(v, [])}
+    return [lab for lab in LABELS if lab in stated]
+
+
+def context_codes(cfg: Config, labels: pl.DataFrame) -> tuple[dict[str, np.ndarray], np.ndarray]:
+    """Team and competition codes per goal, and the open-play unusual-technique rows."""
+    gold = io.layer_dir(cfg, "gold")
+    goals = io.read_table(gold / TABLE_FILES["goals"], Goal, validate=False)
+    ctx = labels.select("goal_id", "technique", "play_pattern", "shot_type").join(
+        goals.select("goal_id", "team", "competition"), on="goal_id", how="left"
+    )
+    open_play = (
+        (pl.col("shot_type") == "Open Play")
+        & ~pl.col("play_pattern").is_in(cfg.eval.set_piece_patterns)
+        & (pl.col("technique") != "Normal")
+    )
+    rows = np.flatnonzero(ctx.select(open_play).to_series().to_numpy())
+    codes = {
+        "same_team": metrics.encode(ctx["team"].to_list()),
+        "same_competition": metrics.encode(ctx["competition"].to_list()),
+        "open_play_technique": metrics.encode(ctx["technique"].to_list()),
+    }
+    return codes, rows
+
+
+def _context(
+    codes: dict[str, np.ndarray], rows: np.ndarray, nbrs: np.ndarray | None
+) -> dict[str, float]:
+    subset = {"open_play_technique": rows}
+    if nbrs is None:
+        return {k: metrics.random_share(c, subset.get(k)) for k, c in codes.items()}
+    return {k: metrics.share_same(c, nbrs, subset.get(k)) for k, c in codes.items()}
+
+
 def _ablation(cfg: Config, labels: pl.DataFrame, neighbours: pl.DataFrame) -> list[AblationRow]:
     goal_ids = labels["goal_id"].to_list()
     codes = {name: metrics.encode(labels[name].to_list()) for name in LABELS}
+    ctx_codes, ctx_rows = context_codes(cfg, labels)
     rows = []
     for name, view in ABLATION_ROWS:
         if view is None:
             scores = {lab: metrics.random_agreement(c) for lab, c in codes.items()}
             n_goals = len(goal_ids)
+            nbrs = None
         else:
             nbrs = metrics.neighbour_matrix(neighbours, goal_ids, view, cfg.eval.k)
             n_goals = int((nbrs >= 0).any(axis=1).sum())
@@ -178,14 +226,18 @@ def _ablation(cfg: Config, labels: pl.DataFrame, neighbours: pl.DataFrame) -> li
                 logger.warning("no %s neighbours in gold; ablation row %s skipped", view, name)
                 continue
             scores = {lab: metrics.agreement_at_k(c, nbrs) for lab, c in codes.items()}
+        stated = stated_labels(cfg, view)
+        held_out = [scores[lab] for lab in LABELS if lab not in stated]
         rows.append(
             AblationRow(
                 name=name,
                 view=view,
                 n_goals=n_goals,
-                leaky=name in LEAKY_ROWS,
+                stated=stated,
                 agreement=scores,
                 mean=float(np.mean(list(scores.values()))),
+                held_out_mean=float(np.mean(held_out)) if held_out else 0.0,
+                context=_context(ctx_codes, ctx_rows, nbrs),
             )
         )
     return rows

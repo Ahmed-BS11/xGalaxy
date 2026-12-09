@@ -158,3 +158,15 @@ eval:
     - ef86f4d9-7acd-4ed0-a5ec-9129079e8fbe  # counter-attack
   showcase_neighbours: 5          # neighbours drawn per showcase goal
   figure_dpi: 120                 # keeps each committed PNG well under 200 KB
+  # Labels whose value a view's input states outright (a category or flag in its
+  # text, not raw coordinates or counts). Agreement on them is partly given, so the
+  # report marks those cells and also averages the held-out labels only. The fused
+  # row states the union of its weighted views; unlisted views state none.
+  stated_labels:
+    semantic_full: [technique, body_part, play_pattern, shot_type, cutback, header]
+    semantic_masked: [cutback]
+    semantic_template: [cutback]
+    finish: [technique, body_part, shot_type, header, long_range, solo_run, cutback]
+  # Play patterns that start from a dead ball; every other goal with an Open Play
+  # shot counts as open play in the report's context table.
+  set_piece_patterns: [From Corner, From Free Kick, From Throw In]

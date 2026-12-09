@@ -26,7 +26,7 @@ describe("BundleClient.loadInitial", () => {
     expect(b.positions).toHaveLength(n * 3);
     expect(b.cluster).toHaveLength(n);
     expect(b.meta.goal_ids).toHaveLength(n);
-    expect(Object.keys(b.neighbors.views).sort()).toEqual(["fused", "geometry", "semantic"]);
+    expect(Object.keys(b.neighbors.views).sort()).toEqual(["finish", "fused", "geometry", "semantic"]);
     expect(b.names.chips.length).toBeGreaterThan(0);
     // Every star lies within the radius, brightness and size are decoded to floats.
     for (let i = 0; i < n; i++) {

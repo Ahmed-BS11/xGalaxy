@@ -36,6 +36,10 @@ the local Hugging Face cache (run with `HF_HUB_OFFLINE=1`).
   `tests/bundle_fixture.py`, and a hash-seeded fake encoder in place of
   `xgalaxy.embed.semantic.make_encoder`. With 7 goals each has only 6 neighbours, so the
   test sets `eval.k=5`. The test runs the stage twice and requires byte-identical outputs.
+- The finish view (`tests/test_finish.py`) pins its sentences on fixture cards edited into
+  known shapes (an overhead kick from a cross, set pieces, headers, runs, angles) and checks
+  that no text names a player, team, competition or season; its embedding run uses the
+  same fake encoder, so it needs no model.
 - Full-data rerun check: `uv run xgalaxy eval --check` compares every number with the
   previous `eval/metrics.json` and fails (exit 1, files left unchanged) if any moved by
   more than `eval.rerun_tolerance`.
@@ -61,7 +65,7 @@ The site in `web/` has its own tiers. Both run in CI (`web` job in `ci.yml`) aga
 | Tier | Command (in `web/`) | Needs | When |
 |---|---|---|---|
 | Typecheck | `pnpm typecheck` | Nothing | Every push (CI), before every commit |
-| Unit (vitest) | `pnpm test` | `tests/fixtures/bundle/` read from disk | Every push (CI), before every commit: bundle loader and shard cache, replay timeline math, filters, query parsing and int8 ranking, camera framing, deep links, YouTube URL builders and the clip loop |
+| Unit (vitest) | `pnpm test` | `tests/fixtures/bundle/` read from disk | Every push (CI), before every commit: bundle loader and shard cache, replay timeline math, filters, query parsing and int8 ranking, camera framing, flight math (frame-rate independence, glide, look, wheel notches, cruise steps, fly-to timing), star approach that never backs away, world scaling and dust wrapping, deep links, YouTube URL builders and the clip loop |
 | Initial-load budget | `pnpm build && pnpm budget dist <bundle dir>` | A built site; a bundle (fixture in CI, the full export locally) | Every push (CI) on the fixture; locally on the full bundle before shipping |
 | Bundle integrity | `node scripts/verify-bundle.mjs <bundle dir> [version]` | A bundle with its `manifest.json` | Every push (CI) on the fixture bundle; every deploy on the release bundle (see `docs/deploy.md`) |
 | End-to-end (Playwright) | `pnpm test:e2e` | Chromium (`pnpm exec playwright install chromium`) | Every push (CI), before every commit touching `web/` |
@@ -69,5 +73,6 @@ The site in `web/` has its own tiers. Both run in CI (`web` job in `ci.yml`) aga
 - **E2E setup.** `playwright.config.ts` builds the site and serves it with `vite preview`; `XGALAXY_DATA_DIR=../tests/fixtures/bundle` makes the preview server answer `<base>data/` from the fixture instead of `public/data/`. Requests to any host other than localhost are aborted.
 - **Stubbed search model.** The embedder sits behind `src/search/embedder.ts`; e2e assigns `window.__XGALAXY_EMBEDDER__` before the page loads, so search runs end to end (chips, int8 cosine ranking, xG fallback) without transformers.js.
 - **Reaching stars.** WebGL cannot be targeted by selectors, so `window.__xgalaxy.starScreen(row)` returns a star's screen position and the test moves the real mouse there; hover and click still go through the real raycast. Headless Chromium renders WebGL with SwiftShader (`--enable-unsafe-swiftshader`).
+- **Flight.** `window.__xgalaxy.pose()` returns the camera position and forward vector; flight tests hold real keys and the mouse button, spin the wheel, and assert on direction, inertia, the speed readout, fly-to arrival and that re-selecting a star moves in rather than back. Software WebGL renders few frames per second under parallel load, so these tests poll for an outcome instead of sleeping a fixed time. The fixtures mark the controls overlay as seen (`firstVisit: false`); one test opts in with `test.use({ firstVisit: true })`.
 - **Highlight clips.** The fixture's one highlight (row 5, placeholder id `fixture-video-id`, 30 s to 42 s) drives the clip tests: the star is marked (`window.__xgalaxy.clipStars()`), resting on it embeds one muted looping iframe no sooner than the hover delay, a star without a clip keeps the replay, and the panel links to youtube.com. Requests to YouTube are aborted, so the tests check the iframe `src` only, never playback.
 - **Full bundle, by hand.** Symlink or copy the exported bundle to `web/public/data` (gitignored) and run `pnpm dev`. Dev builds show an fps overlay (`?stats` shows it in production builds); `?stress=100000` adds 100k synthetic stars in dev builds.

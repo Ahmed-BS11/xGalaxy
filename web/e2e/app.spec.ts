@@ -63,6 +63,19 @@ test.describe("star map on the fixture bundle", () => {
     expect(new URL(page.url()).searchParams.get("goal")).toBe(FIXTURE.goalIds[3]);
   });
 
+  test("the finish view lists neighbours by how the goal was struck", async ({ app: page }) => {
+    await page.goto(`./?goal=${FIXTURE.goalIds[2]}`);
+    await waitForSky(page);
+    const panel = page.getByTestId("side-panel");
+    const finish = panel.getByTestId("view-finish");
+    await expect(finish).toHaveAttribute("title", /technique, body part, delivery/);
+    await finish.click();
+    await expect(finish).toHaveAttribute("aria-checked", "true");
+    await expect(panel.getByTestId("neighbor-list").locator("li")).toHaveCount(6);
+    await expect.poll(() => page.evaluate(() => window.__xgalaxy!.neighborSegments())).toBe(6);
+    expect(new URL(page.url()).searchParams.get("view")).toBe("finish");
+  });
+
   test("deep link restores the selection and the neighbour view", async ({ app: page }) => {
     await page.goto(`./?goal=${FIXTURE.goalIds[0]}&view=geometry`);
     await waitForSky(page);

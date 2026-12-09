@@ -64,17 +64,28 @@ semantic:
   embed_batch_size: 32
   cost_approval_usd: 5.0          # a full LLM run estimated above this needs explicit approval
 
+finish:                           # finish view: how the ball arrived, was struck and placed
+  version: t1                     # bump when the finish text or its encoding changes
+  centre: true                    # subtract the mean vector: the shared sentence frame cancels out
+  distance_step_m: 5              # shot distance is written rounded to this
+  central_angle_deg: 25           # shot angle off the goal-centre line below this reads "central"
+  tight_angle_deg: 55             # above this reads "from a tight angle"
+  run_min_m: 10                   # scorer's own carries at least this long read "a long run"
+  low_z: 0.9                      # ball height on the line (yards; crossbar 2.67): below = low
+  high_z: 1.8                     # above = high, between = mid-height
+
 fusion:
   weights:                        # view name -> weight; a missing view is a zero block
-    geometry: 0.6
-    semantic_masked: 0.4
+    geometry: 0.5                 # where and how the move unfolded
+    finish: 0.5                   # how the ball was struck and placed (see decisions)
+    semantic_masked: 0.0          # LLM text pulls goals together by team and competition
     visual: 0.0
-  version: f1                     # stored with the fused vectors; bump when fusion changes
+  version: f2                     # stored with the fused vectors; bump when fusion changes
 
 neighbors:
   k: 10
   # Views with their own kNN in gold/neighbors.parquet (fused is always added).
-  views: [geometry, semantic_masked, semantic_full, semantic_template]
+  views: [geometry, finish, semantic_masked, semantic_full, semantic_template]
 
 layout:
   n_components: 3
@@ -123,6 +134,7 @@ export:
   neighbor_views:                 # bundle view -> embedding
     geometry: geometry
     semantic: semantic_masked
+    finish: finish
     fused: fused
 
 eval:
@@ -146,3 +158,15 @@ eval:
     - ef86f4d9-7acd-4ed0-a5ec-9129079e8fbe  # counter-attack
   showcase_neighbours: 5          # neighbours drawn per showcase goal
   figure_dpi: 120                 # keeps each committed PNG well under 200 KB
+  # Labels whose value a view's input states outright (a category or flag in its
+  # text, not raw coordinates or counts). Agreement on them is partly given, so the
+  # report marks those cells and also averages the held-out labels only. The fused
+  # row states the union of its weighted views; unlisted views state none.
+  stated_labels:
+    semantic_full: [technique, body_part, play_pattern, shot_type, cutback, header]
+    semantic_masked: [cutback]
+    semantic_template: [cutback]
+    finish: [technique, body_part, shot_type, header, long_range, solo_run, cutback]
+  # Play patterns that start from a dead ball; every other goal with an Open Play
+  # shot counts as open play in the report's context table.
+  set_piece_patterns: [From Corner, From Free Kick, From Throw In]

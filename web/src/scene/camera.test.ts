@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { labelOpacity } from "./ConstellationLabels";
-import { boundingSphere, framePose } from "./camera";
+import { approachPose, boundingSphere, framePose } from "./camera";
 
 describe("camera framing", () => {
   it("computes the bounding sphere of rows", () => {
@@ -22,6 +22,18 @@ describe("camera framing", () => {
     expect(pose.position[0]).toBeCloseTo(0);
     expect(pose.position[2]).toBeCloseTo(23); // 10 / sin(30°) * 1.15
     expect(framePose([0, 0, 100], [0, 0, 0], 0, 60, 22).position[2]).toBeCloseTo(22);
+  });
+
+  it("approaches a star without ever backing away from it", () => {
+    const z = (from: number) => approachPose([0, 0, from], [0, 0, 0], 160, 0.6, 50).position[2];
+    // Far away: stop at the focus distance, on the current line of sight.
+    expect(z(5000)).toBeCloseTo(160);
+    expect(approachPose([0, 3000, 4000], [0, 0, 0], 160, 0.6, 50).position[1]).toBeCloseTo(96);
+    // Already close: move in, never out.
+    expect(z(200)).toBeCloseTo(120);
+    expect(z(120)).toBeCloseTo(72);
+    expect(z(70)).toBeCloseTo(50);
+    expect(z(30)).toBeCloseTo(30);
   });
 });
 

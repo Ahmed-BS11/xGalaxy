@@ -12,10 +12,16 @@
         "team_move": 0.499931,
         "technique": 0.142739
       },
-      "leaky": false,
+      "context": {
+        "open_play_technique": 0.087842,
+        "same_competition": 0.204352,
+        "same_team": 0.042185
+      },
+      "held_out_mean": 0.361464,
       "mean": 0.361464,
       "n_goals": 7244,
       "name": "random",
+      "stated": [],
       "view": null
     },
     {
@@ -30,10 +36,16 @@
         "team_move": 0.838842,
         "technique": 0.179513
       },
-      "leaky": false,
+      "context": {
+        "open_play_technique": 0.118999,
+        "same_competition": 0.217007,
+        "same_team": 0.050166
+      },
+      "held_out_mean": 0.585389,
       "mean": 0.585389,
       "n_goals": 7244,
       "name": "geometry",
+      "stated": [],
       "view": "geometry"
     },
     {
@@ -48,10 +60,18 @@
         "team_move": 0.555239,
         "technique": 0.155488
       },
-      "leaky": false,
+      "context": {
+        "open_play_technique": 0.10475,
+        "same_competition": 0.96963,
+        "same_team": 0.817394
+      },
+      "held_out_mean": 0.376126,
       "mean": 0.390127,
       "n_goals": 7244,
       "name": "semantic-template",
+      "stated": [
+        "cutback"
+      ],
       "view": "semantic_template"
     },
     {
@@ -66,10 +86,18 @@
         "team_move": 0.636504,
         "technique": 0.15402
       },
-      "leaky": false,
+      "context": {
+        "open_play_technique": 0.104108,
+        "same_competition": 0.737797,
+        "same_team": 0.637562
+      },
+      "held_out_mean": 0.394132,
       "mean": 0.413527,
       "n_goals": 7244,
       "name": "semantic-masked",
+      "stated": [
+        "cutback"
+      ],
       "view": "semantic_masked"
     },
     {
@@ -84,55 +112,114 @@
         "team_move": 0.574526,
         "technique": 0.320643
       },
-      "leaky": true,
+      "context": {
+        "open_play_technique": 0.37715,
+        "same_competition": 0.700469,
+        "same_team": 0.611692
+      },
+      "held_out_mean": 0.546151,
       "mean": 0.488433,
       "n_goals": 7244,
       "name": "semantic-full",
+      "stated": [
+        "technique",
+        "body_part",
+        "play_pattern",
+        "shot_type",
+        "cutback",
+        "header"
+      ],
       "view": "semantic_full"
     },
     {
       "agreement": {
-        "body_part": 0.385989,
-        "cutback": 0.649029,
-        "header": 0.714536,
-        "long_range": 0.721339,
-        "play_pattern": 0.427485,
-        "shot_type": 0.776866,
-        "solo_run": 0.583333,
-        "team_move": 0.843629,
-        "technique": 0.182229
+        "body_part": 0.831689,
+        "cutback": 0.818844,
+        "header": 0.998274,
+        "long_range": 0.752693,
+        "play_pattern": 0.275866,
+        "shot_type": 0.84896,
+        "solo_run": 0.556935,
+        "team_move": 0.54632,
+        "technique": 0.995153
       },
-      "leaky": false,
-      "mean": 0.587159,
+      "context": {
+        "open_play_technique": 0.998588,
+        "same_competition": 0.215585,
+        "same_team": 0.052485
+      },
+      "held_out_mean": 0.411093,
+      "mean": 0.736082,
+      "n_goals": 7244,
+      "name": "finish",
+      "stated": [
+        "technique",
+        "body_part",
+        "shot_type",
+        "long_range",
+        "solo_run",
+        "cutback",
+        "header"
+      ],
+      "view": "finish"
+    },
+    {
+      "agreement": {
+        "body_part": 0.679136,
+        "cutback": 0.759556,
+        "header": 0.995918,
+        "long_range": 0.7408,
+        "play_pattern": 0.382403,
+        "shot_type": 0.849888,
+        "solo_run": 0.598517,
+        "team_move": 0.781711,
+        "technique": 0.872689
+      },
+      "context": {
+        "open_play_technique": 0.969448,
+        "same_competition": 0.21524,
+        "same_team": 0.054114
+      },
+      "held_out_mean": 0.582057,
+      "mean": 0.740069,
       "n_goals": 7244,
       "name": "fused",
+      "stated": [
+        "technique",
+        "body_part",
+        "shot_type",
+        "long_range",
+        "solo_run",
+        "cutback",
+        "header"
+      ],
       "view": "fused"
     }
   ],
   "clusters": {
-    "n_clusters": 49,
+    "n_clusters": 47,
     "nmi": {
-      "body_part": 0.07305,
-      "cutback": 0.023877,
-      "header": 0.071575,
-      "long_range": 0.039201,
-      "play_pattern": 0.335832,
-      "shot_type": 0.253112,
-      "solo_run": 0.009257,
-      "team_move": 0.137373,
-      "technique": 0.043711
+      "body_part": 0.20263,
+      "cutback": 0.045764,
+      "header": 0.210797,
+      "long_range": 0.031302,
+      "play_pattern": 0.196004,
+      "shot_type": 0.224591,
+      "solo_run": 0.008473,
+      "team_move": 0.042105,
+      "technique": 0.39423
     },
-    "noise_share": 0.30508,
+    "noise_share": 0.038239,
     "shuffled_nmi": {
-      "body_part": 0.006435,
-      "cutback": 0.003825,
-      "header": 0.002089,
-      "long_range": 0.002878,
-      "play_pattern": 0.013665,
-      "shot_type": 0.006157,
-      "solo_run": 0.002652,
-      "team_move": 0.002592,
-      "technique": 0.014039
+      "body_part": 0.004091,
+      "cutback": 0.001359,
+      "header": 0.002241,
+      "long_range": 0.001625,
+      "play_pattern": 0.010364,
+      "shot_type": 0.00426,
+      "solo_run": 0.001716,
+      "team_move": 0.001649,
+      "technique": 0.008717
     }
   },
   "figures": [

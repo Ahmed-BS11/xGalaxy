@@ -2,14 +2,16 @@
  * Shader material shared by the star layer and the stress-test layer.
  *
  * Brightness (1 - xG) drives both alpha and size, so improbable goals shine;
- * gl_PointSize is divided by view depth for size attenuation. Additive blending
+ * gl_PointSize is divided by view depth for size attenuation, clamped so far
+ * stars stay visible and passing stars stay points. Alpha fades with depth, so
+ * distant regions read as haze rather than a flat wall. Additive blending
  * without depth writes lets dense constellations glow, which bloom then picks up.
  * Goals with a real-footage clip (aClip) are drawn larger and warm-tinted, never
  * below a minimum sprite size, with a steady inner ring and a ring pulsing
  * outward, so the few clip stars stand out among thousands; both rings sit
  * inside the selection ring so all show, and they fade when the star is dimmed.
  */
-import { AdditiveBlending, Color, ShaderMaterial } from "three";
+import { AdditiveBlending, Color, ShaderMaterial, Vector3 } from "three";
 import { SETTINGS } from "../settings";
 
 /** Same colour as --clip in styles.css, so the card badge matches the star. */
@@ -27,7 +29,10 @@ const vertexShader = /* glsl */ `
   uniform float uPixelRatio;
   uniform float uDimAlpha;
   uniform float uMaxSize;
+  uniform float uMinSize;
   uniform float uClipMinSize;
+  uniform float uRefDistance;
+  uniform vec3 uFade;
   varying vec3 vColor;
   varying float vAlpha;
   varying float vHighlight;
@@ -38,9 +43,11 @@ const vertexShader = /* glsl */ `
     float lit = mix(uDimAlpha, 1.0, aLit);
     // Clip stars are larger, and never smaller than uClipMinSize, so their rings have pixels to draw on.
     float size = uBaseSize * aSize * (0.45 + 0.75 * aBrightness) * (1.0 + 1.6 * aHighlight) * (1.0 + 1.0 * aClip);
-    float minSize = mix(1.5, uClipMinSize, aClip);
-    gl_PointSize = clamp(size * uPixelRatio * (100.0 / max(-mv.z, 1.0)), minSize * uPixelRatio, max(uMaxSize, uClipMinSize) * uPixelRatio);
-    vAlpha = (0.3 + 0.7 * max(aBrightness, aClip)) * lit;
+    float depth = max(-mv.z, 1.0);
+    float minSize = mix(uMinSize, uClipMinSize, aClip);
+    gl_PointSize = clamp(size * uPixelRatio * (uRefDistance / depth), minSize * uPixelRatio, max(uMaxSize, uClipMinSize) * uPixelRatio);
+    float haze = mix(1.0, uFade.z, smoothstep(uFade.x, uFade.y, depth));
+    vAlpha = (0.3 + 0.7 * max(aBrightness, aClip)) * lit * haze;
     vColor = mix(mix(aColor, uClipTint, 0.75 * aClip), vec3(1.0), 0.25 * aBrightness + 0.5 * aHighlight);
     vHighlight = aHighlight;
     vClip = aClip;
@@ -85,6 +92,9 @@ export function makeStarMaterial(pixelRatio: number): ShaderMaterial {
       uClipMinSize: { value: SETTINGS.stars.clipMinSizePx },
       uClipPulseHz: { value: SETTINGS.stars.clipPulseHz },
       uTime: { value: 0 },
+      uMinSize: { value: SETTINGS.stars.minSizePx },
+      uRefDistance: { value: SETTINGS.stars.sizeRefDistance },
+      uFade: { value: new Vector3(SETTINGS.stars.fadeNear, SETTINGS.stars.fadeFar, SETTINGS.stars.fadeMin) },
     },
     transparent: true,
     depthWrite: false,

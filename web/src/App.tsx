@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import { BundleClient } from "./bundle/loader";
 import { DATA_URL, SETTINGS } from "./settings";
 import { Galaxy } from "./scene/Galaxy";
+import { toWorld } from "./scene/world";
+import { FlightHud } from "./ui/FlightHud";
 import { StatsOverlay } from "./scene/DevStats";
 import { useLoadClips } from "./state/clips";
 import { formatLink, parseLink } from "./state/deepLink";
@@ -27,7 +29,8 @@ function useBundle(): void {
     const client = new BundleClient(DATA_URL, { shardCacheSize: SETTINGS.bundle.shardCacheSize });
     client
       .loadInitial()
-      .then((bundle) => {
+      .then((loaded) => {
+        const bundle = toWorld(loaded, SETTINGS.world.scale);
         setBundle(client, bundle);
         const link = parseLink(window.location.search);
         if (link.goalId) {
@@ -94,9 +97,10 @@ export function App() {
       <FiltersPanel bundle={bundle} />
       <ClipTour />
       <footer className="legend muted">
-        Each star is a goal. Brighter = less likely (1 − xG). Hover to replay, click for details, drag to orbit.
+        Each star is a goal. Brighter = less likely (1 − xG). Fly with WASD, drag to look, hover to replay, click for details.
         <span className="credit"> Data: StatsBomb open data.</span>
       </footer>
+      <FlightHud />
       <HoverCard bundle={bundle} />
       <SidePanel bundle={bundle} />
       {SHOW_STATS ? <StatsOverlay /> : null}

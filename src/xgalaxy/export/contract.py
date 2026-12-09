@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from xgalaxy.transform.schemas import GameState
 
 # Bumped on any breaking change to a file's layout or schema; the site checks it.
-CONTRACT_VERSION = 1
+CONTRACT_VERSION = 2
 
 MANIFEST = "manifest.json"
 POINTS = "points.bin"
@@ -44,7 +44,7 @@ NOISE_CLUSTER = 0xFFFF  # Uint16 cluster value of an unclustered "field star"
 BRIGHTNESS_SCALE = 255  # Uint8 brightness = round(brightness * 255)
 SIZE_SCALE = 100  # Uint8 size = round(size multiplier * 100); 100 = normal star
 
-NeighborView = Literal["geometry", "semantic", "fused"]
+NeighborView = Literal["geometry", "semantic", "finish", "fused"]
 ChipField = Literal["competition", "team", "player"]
 
 

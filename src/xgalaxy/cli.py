@@ -96,6 +96,7 @@ def run_build_gold(cfg: Config, force: bool) -> None:
 EMBED_VIEWS: dict[str, tuple[str, str]] = {
     "geometry": ("xgalaxy.embed.geometry", "M2"),
     "semantic": ("xgalaxy.embed.semantic", "M3"),
+    "finish": ("xgalaxy.embed.finish", "M3"),
 }
 
 
@@ -219,7 +220,7 @@ def embed(
     force: ForceOption = False,
     view: Annotated[
         list[str] | None,
-        typer.Option("--view", help="Only these views (geometry, semantic); default all"),
+        typer.Option("--view", help="Only these views (geometry, semantic, finish); default all"),
     ] = None,
     limit: Annotated[
         int | None, typer.Option("--limit", help="Only the first N goals (iteration runs)")

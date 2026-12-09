@@ -63,6 +63,35 @@ def agreement_at_k(codes: np.ndarray, nbrs: np.ndarray) -> float:
     return float(np.mean(per_value)) if per_value else 0.0
 
 
+def share_same(codes: np.ndarray, nbrs: np.ndarray, rows: np.ndarray | None = None) -> float:
+    """Micro share of neighbours with the goal's value, over `rows` (default all goals).
+
+    Unlike `agreement_at_k`, this is not balanced over values: it answers "how many
+    neighbours come from the same team", where the many small values would otherwise
+    each weigh as much as the large ones.
+    """
+    nbrs = nbrs if rows is None else nbrs[rows]
+    own = codes if rows is None else codes[rows]
+    valid = nbrs >= 0
+    if not valid.any():
+        return 0.0
+    same = (codes[np.where(valid, nbrs, 0)] == own[:, None]) & valid
+    return float(same.sum() / valid.sum())
+
+
+def random_share(codes: np.ndarray, rows: np.ndarray | None = None) -> float:
+    """Expected `share_same` for uniformly random neighbours."""
+    n = len(codes)
+    if n < 2:
+        return 0.0
+    _, counts = np.unique(codes, return_counts=True)
+    size = dict(zip(np.unique(codes).tolist(), counts.tolist(), strict=True))
+    own = codes if rows is None else codes[rows]
+    if len(own) == 0:
+        return 0.0
+    return float(np.mean([(size[c] - 1) / (n - 1) for c in own.tolist()]))
+
+
 def random_agreement(codes: np.ndarray) -> float:
     """Expected macro agreement for uniformly random neighbours (the label prior)."""
     n = len(codes)

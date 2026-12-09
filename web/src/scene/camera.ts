@@ -54,3 +54,17 @@ export function framePose(from: Vec3, center: Vec3, radius: number, fovDeg: numb
   const d = Math.max(minDistance, fit * 1.15);
   return { position: [center[0] + dir[0] * d, center[1] + dir[1] * d, center[2] + dir[2] * d], target: center };
 }
+
+/**
+ * Fly toward a single star along the current line of sight and stop `focus` away.
+ * Already nearer than that, the camera moves in by `closer` of the gap rather than
+ * backing off (selecting a star never pushes it away), but not nearer than `min`;
+ * a camera already inside `min` stays where it is and only turns.
+ */
+export function approachPose(from: Vec3, center: Vec3, focus: number, closer: number, min: number): CameraPose {
+  const gap = sub(from, center);
+  const d0 = Math.hypot(gap[0], gap[1], gap[2]);
+  const dir = norm(gap);
+  const d = Math.min(d0, Math.max(min, Math.min(focus, d0 * closer)));
+  return { position: [center[0] + dir[0] * d, center[1] + dir[1] * d, center[2] + dir[2] * d], target: center };
+}

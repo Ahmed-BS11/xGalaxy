@@ -93,14 +93,26 @@ def test_eval_stage_on_the_fixture_is_deterministic(overrides):
         "semantic-template",
         "semantic-masked",
         "semantic-full",
+        "finish",
         "fused",
     ]
     assert all(set(r.agreement) == set(LABELS) for r in m.ablation)
+    rows = {r.name: r for r in m.ablation}
+    assert rows["random"].stated == [] and rows["geometry"].stated == []
+    assert "technique" in rows["semantic-full"].stated
+    # fused (geometry + finish by default) states exactly what finish states.
+    assert rows["fused"].stated == rows["finish"].stated
+    assert "play_pattern" not in rows["fused"].stated
+    for r in m.ablation:
+        assert set(r.context) == {"same_team", "same_competition", "open_play_technique"}
+        held = [r.agreement[lab] for lab in LABELS if lab not in r.stated]
+        assert r.held_out_mean == pytest.approx(sum(held) / len(held))
     assert m.search is not None and len(m.search.results) == 20
     assert m.figures == [f"figures/showcase_1_{goal_id}.png"]
-    for heading in ("## Ablation: agreement@5", "## Cluster quality", "## Search"):
+    for heading in ("## Ablation: agreement@5", "## Context", "## Cluster quality", "## Search"):
         assert heading in report
-    assert "semantic-full †" in report and "Leaky" in report
+    assert "Held-out mean" in report and " †" in report
+    assert "Stated labels: " in report and "; semantic-full: technique, body_part" in report
 
     second = run_eval(cfg)
     assert second.drift == []

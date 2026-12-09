@@ -64,6 +64,16 @@ semantic:
   embed_batch_size: 32
   cost_approval_usd: 5.0          # a full LLM run estimated above this needs explicit approval
 
+finish:                           # finish view: how the ball arrived, was struck and placed
+  version: t1                     # bump when the finish text or its encoding changes
+  centre: true                    # subtract the mean vector: the shared sentence frame cancels out
+  distance_step_m: 5              # shot distance is written rounded to this
+  central_angle_deg: 25           # shot angle off the goal-centre line below this reads "central"
+  tight_angle_deg: 55             # above this reads "from a tight angle"
+  run_min_m: 10                   # scorer's own carries at least this long read "a long run"
+  low_z: 0.9                      # ball height on the line (yards; crossbar 2.67): below = low
+  high_z: 1.8                     # above = high, between = mid-height
+
 fusion:
   weights:                        # view name -> weight; a missing view is a zero block
     geometry: 0.6

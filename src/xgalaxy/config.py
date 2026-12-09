@@ -86,6 +86,17 @@ class SemanticConfig(_Section):
     cost_approval_usd: float
 
 
+class FinishConfig(_Section):
+    version: str
+    centre: bool
+    distance_step_m: float
+    central_angle_deg: float
+    tight_angle_deg: float
+    run_min_m: float
+    low_z: float
+    high_z: float
+
+
 class FusionConfig(_Section):
     weights: dict[str, float]
     version: str
@@ -161,6 +172,7 @@ class Config(_Section):
     extraction: ExtractionConfig
     geometry: GeometryConfig
     semantic: SemanticConfig
+    finish: FinishConfig
     fusion: FusionConfig
     neighbors: NeighborsConfig
     layout: LayoutConfig

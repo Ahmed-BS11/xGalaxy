@@ -82,11 +82,78 @@ test.describe("star map on the fixture bundle", () => {
     const watch = page.getByTestId("watch");
     await expect(watch).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);
+    await expect(watch.getByTestId("watch-on-youtube")).toHaveAttribute(
+      "href",
+      "https://www.youtube.com/watch?v=fixture-video-id&t=30s",
+    );
     await watch.getByTestId("watch-button").click();
     await expect(page.locator("iframe")).toHaveAttribute(
       "src",
       "https://www.youtube-nocookie.com/embed/fixture-video-id?start=30",
     );
+  });
+
+  test("stars with a curated clip are marked once highlights load", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    await expect.poll(() => page.evaluate(() => window.__xgalaxy!.clipStars())).toBe(1);
+  });
+
+  test("resting on a clip star embeds one muted trimmed loop after the delay", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    await expect.poll(() => page.evaluate(() => window.__xgalaxy!.clipStars())).toBe(1);
+    // Record when the iframe is attached, to check it waited for the hover delay.
+    await page.evaluate(() => {
+      const w = window as unknown as { __clipAt?: number };
+      new MutationObserver(() => {
+        if (w.__clipAt === undefined && document.querySelector("iframe")) w.__clipAt = performance.now();
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const p = await starPosition(page, FIXTURE.highlightRow);
+    await page.mouse.move(p.x - 30, p.y - 30);
+    const t0 = await page.evaluate(() => performance.now());
+    await page.mouse.move(p.x, p.y, { steps: 2 });
+    const card = page.getByTestId("hover-card");
+    await expect(card).toContainText("Luke Shaw");
+    await expect(card).toContainText("clip");
+    const frame = card.getByTestId("clip-preview");
+    await expect(frame).toHaveCount(1);
+    const at = await page.evaluate(() => (window as unknown as { __clipAt?: number }).__clipAt!);
+    expect(at - t0).toBeGreaterThanOrEqual(300);
+    const src = new URL((await frame.getAttribute("src"))!);
+    expect(src.origin + src.pathname).toBe("https://www.youtube-nocookie.com/embed/fixture-video-id");
+    expect(Object.fromEntries(src.searchParams)).toMatchObject({
+      start: "30",
+      end: "42",
+      autoplay: "1",
+      mute: "1",
+      loop: "1",
+      playlist: "fixture-video-id",
+      controls: "0",
+    });
+    await expect(page.locator("iframe")).toHaveCount(1);
+    // Leaving the star removes the player.
+    await page.mouse.move(5, 790);
+    await expect(card).toBeHidden();
+    await expect(page.locator("iframe")).toHaveCount(0);
+  });
+
+  test("a star without a clip keeps the replay and embeds nothing", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    await expect.poll(() => page.evaluate(() => window.__xgalaxy!.clipStars())).toBe(1);
+    const p = await starPosition(page, 0);
+    await page.mouse.move(p.x - 30, p.y - 30);
+    await page.mouse.move(p.x, p.y, { steps: 4 });
+    const card = page.getByTestId("hover-card");
+    await expect(card).toContainText(FIXTURE.row0Player);
+    await expect(card.getByTestId("replay-mini").locator("svg .step").first()).toBeVisible();
+    // Well past the clip delay.
+    await page.waitForTimeout(800);
+    await expect(card).toBeVisible();
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await expect(card).not.toContainText("clip");
   });
 
   test("a search query returns results", async ({ app: page }) => {

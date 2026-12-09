@@ -1,0 +1,90 @@
+# Publishes the site to GitHub Pages. It is only ever called by ci.yml, after
+# the Python and web jobs pass on main, so nothing untested is deployed.
+#
+# The data bundle (~40 MB) is not in git: it is built locally by the pipeline
+# and uploaded once as a release asset. web/data-release.json pins which
+# release to deploy; the bundle is verified against its manifest and the
+# pinned version before the site is built around it. See docs/deploy.md.
+name: Deploy
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # checkout and release download
+      pages: write # publish to Pages
+      id-token: write # OIDC token that deploy-pages requires
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One deployment at a time; a running one is never cancelled half-way.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Read the pinned data release
+        id: release
+        run: |
+          {
+            echo "version=$(jq -r .version data-release.json)"
+            echo "tag=$(jq -r .tag data-release.json)"
+            echo "asset=$(jq -r .asset data-release.json)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Download the data bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ steps.release.outputs.tag }}" \
+            --repo "${{ github.repository }}" \
+            --pattern "${{ steps.release.outputs.asset }}" \
+            --dir "$RUNNER_TEMP"
+          mkdir -p public/data
+          tar -xzf "$RUNNER_TEMP/${{ steps.release.outputs.asset }}" -C public/data
+
+      - name: Verify the bundle
+        run: node scripts/verify-bundle.mjs public/data "${{ steps.release.outputs.version }}"
+
+      # A project site is served under /<repo>/.
+      - name: Build
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+        run: pnpm build
+
+      - name: Initial-load budget (deployed bundle)
+        run: pnpm budget dist
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web/dist
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

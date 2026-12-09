@@ -1,21 +1,25 @@
 # Runs on every push to main and on every pull request: lints and tests the
 # Python pipeline, and type-checks, unit-tests, builds and end-to-end tests the
 # web app against the committed fixture bundle. Nothing here needs secrets or
-# network access beyond installing dependencies.
+# network access beyond installing dependencies. On main, once both pass, it
+# calls deploy.yml to publish the site (see the deploy job).
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  # Re-runs the checks and the deploy by hand, e.g. after a new data release.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to the same branch or PR supersedes the running checks.
+# A newer push to the same PR supersedes the running checks. Runs on main are
+# not cancelled, so a deploy is never cut off half-way.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   python:
@@ -77,6 +81,10 @@ jobs:
       - name: Initial-load budget (fixture bundle)
         run: pnpm budget dist ../tests/fixtures/bundle
 
+      # The same integrity check the deploy runs on the release bundle.
+      - name: Verify the fixture bundle
+        run: node scripts/verify-bundle.mjs ../tests/fixtures/bundle
+
       - name: Playwright version
         id: playwright
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
@@ -108,3 +116,15 @@ jobs:
           name: playwright-report
           path: web/test-results/
           retention-days: 7
+
+  # Publishes to GitHub Pages after both jobs pass on main. Off until the repo
+  # variable PAGES_DEPLOY is "true" (set once Pages is enabled and the data
+  # release exists), so main stays green before then. See docs/deploy.md.
+  deploy:
+    needs: [python, web]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES_DEPLOY == 'true'
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

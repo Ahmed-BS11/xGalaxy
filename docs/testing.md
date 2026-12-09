@@ -63,6 +63,7 @@ The site in `web/` has its own tiers. Both run in CI (`web` job in `ci.yml`) aga
 | Typecheck | `pnpm typecheck` | Nothing | Every push (CI), before every commit |
 | Unit (vitest) | `pnpm test` | `tests/fixtures/bundle/` read from disk | Every push (CI), before every commit: bundle loader and shard cache, replay timeline math, filters, query parsing and int8 ranking, camera framing, deep links |
 | Initial-load budget | `pnpm build && pnpm budget dist <bundle dir>` | A built site; a bundle (fixture in CI, the full export locally) | Every push (CI) on the fixture; locally on the full bundle before shipping |
+| Bundle integrity | `node scripts/verify-bundle.mjs <bundle dir> [version]` | A bundle with its `manifest.json` | Every push (CI) on the fixture bundle; every deploy on the release bundle (see `docs/deploy.md`) |
 | End-to-end (Playwright) | `pnpm test:e2e` | Chromium (`pnpm exec playwright install chromium`) | Every push (CI), before every commit touching `web/` |
 
 - **E2E setup.** `playwright.config.ts` builds the site and serves it with `vite preview`; `XGALAXY_DATA_DIR=../tests/fixtures/bundle` makes the preview server answer `<base>data/` from the fixture instead of `public/data/`. Requests to any host other than localhost are aborted.

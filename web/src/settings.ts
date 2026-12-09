@@ -83,6 +83,19 @@ export const SETTINGS = {
   hover: {
     /** Delay before the hover card opens, so sweeping the mouse does not fetch every shard. */
     delayMs: 60,
+    /**
+     * Rest time before a goal's real clip is embedded: an iframe is a full player
+     * page, so a cursor sweeping across the sky must never create one.
+     */
+    clipDelayMs: 350,
+    clip: {
+      /** Clip length (s) when the curation gives no end_s. */
+      fallbackS: 12,
+      /** Seek back this long (s) before the end: player time updates arrive ~4 times a second. */
+      loopMarginS: 0.4,
+      /** Interval (ms) of the player-API handshake until the embed answers. */
+      handshakeMs: 250,
+    },
   },
   dev: {
     /** Upper bound of the `?stress=N` synthetic point count. */

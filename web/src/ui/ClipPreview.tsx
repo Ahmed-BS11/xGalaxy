@@ -1,0 +1,74 @@
+/**
+ * The hover card's real-footage preview: a muted, looping YouTube embed trimmed
+ * to the goal, for goals with a curated clip.
+ *
+ * The iframe is the expensive part (a player page, scripts, video segments), so
+ * it is created only after the pointer has rested on the star for
+ * SETTINGS.hover.clipDelayMs; sweeping across the sky never spawns one. There is
+ * a single hover card, and this component renders one iframe keyed by row, so at
+ * most one preview is ever live; it is torn down as soon as the hover ends or moves.
+ */
+import { useEffect, useRef, useState } from "react";
+import type { Highlight } from "../bundle/types";
+import { SETTINGS } from "../settings";
+import { clipEnd, EMBED_ORIGIN, LISTENING, loopAction, parsePlayerMessage, playerCommand, youtubeClipUrl } from "./youtube";
+
+/** True once `key` has stayed the same for `delayMs`; false again as soon as it changes. */
+export function useSettled(key: unknown, delayMs: number): boolean {
+  const [settled, setSettled] = useState<unknown>(undefined);
+  useEffect(() => {
+    if (key === null || key === undefined) return;
+    const timer = setTimeout(() => setSettled(key), delayMs);
+    return () => clearTimeout(timer);
+  }, [key, delayMs]);
+  return key !== null && key !== undefined && settled === key;
+}
+
+export function ClipPreview({ highlight }: { highlight: Highlight }) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const { fallbackS, loopMarginS, handshakeMs } = SETTINGS.hover.clip;
+  const start = highlight.start_s;
+  const end = clipEnd(highlight, fallbackS);
+  const src = youtubeClipUrl(highlight, fallbackS, window.location.origin);
+
+  useEffect(() => {
+    const frame = ref.current;
+    if (!frame) return;
+    let heard = false;
+    const post = (msg: string) => frame.contentWindow?.postMessage(msg, EMBED_ORIGIN);
+    // The player only reports its time after a "listening" handshake, and ignores
+    // one sent before it is ready, so repeat it until the first message arrives.
+    const handshake = setInterval(() => {
+      if (heard) clearInterval(handshake);
+      else post(LISTENING);
+    }, handshakeMs);
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== frame.contentWindow || e.origin !== EMBED_ORIGIN) return;
+      const info = parsePlayerMessage(e.data);
+      if (!info) return;
+      heard = true;
+      if (loopAction(info, start, end, loopMarginS) === "seek") {
+        post(playerCommand("seekTo", [start, true]));
+        post(playerCommand("playVideo"));
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => {
+      clearInterval(handshake);
+      window.removeEventListener("message", onMessage);
+    };
+  }, [src, start, end, loopMarginS, handshakeMs]);
+
+  return (
+    <iframe
+      ref={ref}
+      className="clip-preview"
+      src={src}
+      title="Goal clip preview"
+      allow="autoplay; encrypted-media; picture-in-picture"
+      referrerPolicy="strict-origin-when-cross-origin"
+      tabIndex={-1}
+      data-testid="clip-preview"
+    />
+  );
+}

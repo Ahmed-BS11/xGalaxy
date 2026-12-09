@@ -9,6 +9,7 @@ import { StatsOverlay } from "./scene/DevStats";
 import { useLoadClips } from "./state/clips";
 import { formatLink, parseLink } from "./state/deepLink";
 import { useApp } from "./state/store";
+import { ClipTour } from "./ui/ClipTour";
 import { FiltersPanel } from "./ui/Filters";
 import { HoverCard } from "./ui/HoverCard";
 import { SearchBar } from "./ui/SearchBar";
@@ -89,6 +90,7 @@ export function App() {
           </span>
         </button>
         <SearchBar bundle={bundle} />
+        <ClipTour />
       </header>
       <FiltersPanel bundle={bundle} />
       <footer className="legend muted">

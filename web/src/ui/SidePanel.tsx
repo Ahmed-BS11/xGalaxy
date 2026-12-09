@@ -1,8 +1,9 @@
 /**
- * The side panel of a selected goal: looping replay with controls, the full
- * card, description and tags, Find similar, and the on-demand Watch embed.
+ * The side panel of a selected goal: its real footage when it has a curated
+ * clip (the looping replay one tap away), else the replay; the full card,
+ * description and tags, Find similar, and a link to the video on YouTube.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { InitialBundle } from "../bundle/loader";
 import { NEIGHBOR_VIEWS, type GoalDetail, type Highlight, type NeighborView } from "../bundle/types";
 import { Replay } from "../replay/Replay";
@@ -10,46 +11,57 @@ import { useApp } from "../state/store";
 import { clusterCss } from "../scene/colors";
 import { formatMinute, formatScore, formatXg, humanize, summarize } from "./format";
 import { useGoal } from "./useGoal";
-import { youtubeEmbedUrl, youtubeWatchUrl } from "./youtube";
+import { markClipBlocked, useClip, useClips } from "../state/clips";
+import { ClipPreview } from "./ClipPreview";
+import { youtubeWatchUrl } from "./youtube";
 
-function useHighlight(row: number | null): Highlight | null {
-  const client = useApp((s) => s.client);
-  const [map, setMap] = useState<Map<number, Highlight> | null>(null);
-  useEffect(() => {
-    if (row === null || !client || map) return;
-    let live = true;
-    client
-      .highlights()
-      .then((m) => live && setMap(m))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [row, client, map]);
-  return row !== null ? (map?.get(row) ?? null) : null;
-}
-
-function Watch({ highlight }: { highlight: Highlight }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [highlight.row]);
+/**
+ * The panel's media: the goal's real footage when it has a playable clip, large
+ * and with controls, and the event-data replay one tap away; the replay alone
+ * otherwise. A clip the player refuses here falls back to the replay.
+ */
+function PanelMedia({ goal, clip }: { goal: GoalDetail | null; clip: Highlight | null }) {
+  const [mode, setMode] = useState<"video" | "replay">("video");
+  const showVideo = clip !== null && mode === "video";
+  const replay = goal ? (
+    <Replay key={goal.goal_id} goal={goal} size="large" />
+  ) : (
+    <div className="replay replay-large replay-placeholder" aria-hidden="true" />
+  );
   return (
-    <section className="panel-section watch" data-testid="watch">
-      <h3>Watch</h3>
-      {open ? (
+    <section className="panel-media" data-testid="panel-media">
+      {clip ? (
+        <div className="segmented media-switch" role="radiogroup" aria-label="Media">
+          {(["video", "replay"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              className={mode === m ? "on" : ""}
+              onClick={() => setMode(m)}
+              data-testid={`media-${m}`}
+            >
+              {m === "video" ? "▶ Video" : "Replay"}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {showVideo ? (
         <div className="watch-frame">
-          <iframe
-            src={youtubeEmbedUrl(highlight)}
-            title="Goal highlight"
-            allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
+          <ClipPreview key={clip.row} highlight={clip} controls onBlocked={() => markClipBlocked(clip.row)} />
         </div>
       ) : (
-        <button type="button" className="button" onClick={() => setOpen(true)} data-testid="watch-button">
-          ▶ Watch the official highlight
-        </button>
+        replay
       )}
+    </section>
+  );
+}
+
+/** The goal on youtube.com: the full video with sound, also for clips this site may not embed. */
+function Watch({ highlight }: { highlight: Highlight }) {
+  return (
+    <section className="panel-section watch" data-testid="watch">
       <a className="watch-link" href={youtubeWatchUrl(highlight)} target="_blank" rel="noopener noreferrer" data-testid="watch-on-youtube">
         Watch on YouTube ↗
       </a>
@@ -161,7 +173,8 @@ export function SidePanel({ bundle }: { bundle: InitialBundle }) {
   const selected = useApp((s) => s.selected);
   const select = useApp((s) => s.select);
   const { goal, error } = useGoal(selected);
-  const highlight = useHighlight(selected);
+  const highlight = useClip(selected);
+  const blocked = useClips((st) => (highlight ? st.blocked.has(highlight.row) : false));
   if (selected === null) return null;
   const s = summarize(bundle, selected);
   const cluster = bundle.cluster[selected]!;
@@ -192,9 +205,9 @@ export function SidePanel({ bundle }: { bundle: InitialBundle }) {
           ✕
         </button>
       </header>
+      <PanelMedia key={selected} goal={goal && goal.row === selected ? goal : null} clip={highlight && !blocked ? highlight : null} />
       {goal ? (
         <>
-          <Replay key={goal.goal_id} goal={goal} size="large" />
           {goal.description ? <p className="description">{goal.description}</p> : null}
           <ul className="tags" aria-label="Tags">
             <li className="tag tag-person">⚽ {goal.scorer}</li>
@@ -209,9 +222,7 @@ export function SidePanel({ bundle }: { bundle: InitialBundle }) {
         </>
       ) : error ? (
         <p className="error">Could not load this goal: {error}</p>
-      ) : (
-        <div className="replay replay-large replay-placeholder" aria-hidden="true" />
-      )}
+      ) : null}
       <Similar bundle={bundle} row={selected} />
       {highlight ? <Watch highlight={highlight} /> : null}
     </aside>

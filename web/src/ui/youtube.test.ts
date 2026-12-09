@@ -8,15 +8,19 @@ import {
   PLAYER_ENDED,
   playerCommand,
   youtubeClipUrl,
-  youtubeEmbedUrl,
   youtubeWatchUrl,
 } from "./youtube";
 
 const H = { youtube_id: "abc_DEF-123", start_s: 30, end_s: 42 };
 
 describe("youtube URLs", () => {
-  it("embeds the side panel player at the goal moment", () => {
-    expect(youtubeEmbedUrl(H)).toBe("https://www.youtube-nocookie.com/embed/abc_DEF-123?start=30");
+  it("gives the side panel player its controls and keyboard, and keeps the trim and loop", () => {
+    const url = new URL(youtubeClipUrl(H, 12, "http://localhost:5175", true));
+    expect(url.searchParams.get("controls")).toBe("1");
+    expect(url.searchParams.get("disablekb")).toBe("0");
+    expect(url.searchParams.get("start")).toBe("30");
+    expect(url.searchParams.get("mute")).toBe("1");
+    expect(url.searchParams.get("enablejsapi")).toBe("1");
   });
 
   it("links to the goal moment on youtube.com", () => {

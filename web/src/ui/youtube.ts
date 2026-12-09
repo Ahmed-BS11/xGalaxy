@@ -12,11 +12,6 @@ export const EMBED_ORIGIN = "https://www.youtube-nocookie.com";
 
 type ClipFields = Pick<Highlight, "youtube_id" | "start_s"> & { end_s?: number | null };
 
-/** The side panel's full embed, starting at the goal moment. */
-export function youtubeEmbedUrl(h: Pick<Highlight, "youtube_id" | "start_s">): string {
-  return `${EMBED}${encodeURIComponent(h.youtube_id)}?start=${h.start_s}`;
-}
-
 /** The goal moment on youtube.com, for viewers who want sound, controls or the full match. */
 export function youtubeWatchUrl(h: Pick<Highlight, "youtube_id" | "start_s">): string {
   return `https://www.youtube.com/watch?v=${encodeURIComponent(h.youtube_id)}&t=${h.start_s}s`;
@@ -28,14 +23,15 @@ export function clipEnd(h: ClipFields, fallbackS: number): number {
 }
 
 /**
- * The hover preview: muted, autoplaying, looping, no controls, trimmed to the goal.
+ * A muted, autoplaying, looping embed trimmed to the goal: bare in the hover
+ * preview, with the player's controls (sound, pause, full screen) in the side panel.
  *
  * Browsers only autoplay muted video, hence mute=1. loop=1 alone does nothing for
  * a single video: YouTube loops a *playlist*, so playlist must repeat the id. That
  * loop restarts from 0 rather than from start, so enablejsapi=1 lets the page seek
  * back to start itself (see loopAction); origin scopes the player's messages.
  */
-export function youtubeClipUrl(h: ClipFields, fallbackS: number, origin?: string): string {
+export function youtubeClipUrl(h: ClipFields, fallbackS: number, origin?: string, controls = false): string {
   const id = encodeURIComponent(h.youtube_id);
   const params = new URLSearchParams({
     start: String(h.start_s),
@@ -44,11 +40,11 @@ export function youtubeClipUrl(h: ClipFields, fallbackS: number, origin?: string
     mute: "1",
     loop: "1",
     playlist: h.youtube_id,
-    controls: "0",
+    controls: controls ? "1" : "0",
     playsinline: "1",
     modestbranding: "1",
     rel: "0",
-    disablekb: "1",
+    disablekb: controls ? "0" : "1",
     enablejsapi: "1",
   });
   if (origin) params.set("origin", origin);

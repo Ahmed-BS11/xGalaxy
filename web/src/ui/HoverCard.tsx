@@ -1,8 +1,9 @@
 /**
  * The small card that follows the pointer over a star, with a mini replay
  * that plays once as soon as the goal's shard has loaded. Goals with a curated
- * clip lay a muted real-footage preview over the replay once the pointer rests;
- * if the player reports the clip blocked, the replay stays.
+ * clip lay a muted real-footage preview over the replay once the pointer rests,
+ * unless that goal is already open in the side panel; if the player reports the
+ * clip blocked, the replay stays.
  */
 import type { InitialBundle } from "../bundle/loader";
 import { Replay } from "../replay/Replay";
@@ -13,8 +14,8 @@ import { ClipPreview, useSettled } from "./ClipPreview";
 import { formatMinute, formatXg, summarize } from "./format";
 import { useGoal } from "./useGoal";
 
-const CARD_W = 280;
-const CARD_H = 290;
+const CARD_W = 360;
+const CARD_H = 360;
 const OFFSET = 18;
 
 export function HoverCard({ bundle }: { bundle: InitialBundle }) {
@@ -22,7 +23,9 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
   const { goal } = useGoal(hover?.row ?? null, SETTINGS.hover.delayMs);
   const clip = useClip(hover?.row ?? null);
   const blocked = useClips((s) => (clip ? s.blocked.has(clip.row) : false));
-  const playable = clip && !blocked ? clip : null;
+  const selected = useApp((s) => s.selected);
+  // The selected goal already plays in the side panel; a second player would only cost bandwidth.
+  const playable = clip && !blocked && clip.row !== selected ? clip : null;
   const showClip = useSettled(playable ? playable.row : null, SETTINGS.hover.clipDelayMs);
   if (!hover) return null;
   const c = summarize(bundle, hover.row);
@@ -54,6 +57,7 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
           <ClipPreview key={playable.row} highlight={playable} onBlocked={() => markClipBlocked(playable.row)} />
         ) : null}
       </div>
+      {playable ? <p className="hover-hint muted">Click the star to keep watching, with sound.</p> : null}
       <dl className="hover-facts">
         <div>
           <dt>xG</dt>

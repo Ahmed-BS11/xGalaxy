@@ -557,7 +557,7 @@ button:focus-visible {
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(440px, 100vw);
+  width: min(480px, 100vw);
   overflow-y: auto;
   background: var(--panel-strong);
   border-left: 1px solid var(--line);
@@ -647,12 +647,30 @@ button:focus-visible {
   counter-reset: n;
 }
 
+.panel-media {
+  margin-top: 12px;
+}
+
+.panel-media .replay-large {
+  margin-top: 0;
+}
+
+.media-switch {
+  margin-bottom: 8px;
+}
+
+.hover-hint {
+  margin-top: 6px !important;
+  font-size: 11px;
+}
+
 .watch-frame {
   position: relative;
   aspect-ratio: 16 / 9;
 }
 
-.watch-frame iframe {
+.watch-frame iframe,
+.watch-frame .clip-player {
   position: absolute;
   inset: 0;
   width: 100%;

@@ -1,6 +1,8 @@
 /**
- * The hover card's real-footage preview: a muted, looping YouTube embed trimmed
- * to the goal, for goals with a curated clip.
+ * The real-footage player: a muted, looping YouTube embed trimmed to the goal,
+ * for goals with a curated clip. The hover card shows it bare as a preview; the
+ * side panel shows it large with the player's controls, so it stays on screen
+ * while the viewer unmutes, pauses or goes full screen.
  *
  * The iframe is the expensive part (a player page, scripts, video segments), so
  * it is created only after the pointer has rested on the star for
@@ -43,14 +45,22 @@ export function useSettled(key: unknown, delayMs: number): boolean {
   return key !== null && key !== undefined && state.key === key && state.settled;
 }
 
-export function ClipPreview({ highlight, onBlocked }: { highlight: Highlight; onBlocked?: (code: number) => void }) {
+export function ClipPreview({
+  highlight,
+  onBlocked,
+  controls = false,
+}: {
+  highlight: Highlight;
+  onBlocked?: (code: number) => void;
+  controls?: boolean;
+}) {
   const ref = useRef<HTMLIFrameElement>(null);
   const blockedRef = useRef(onBlocked);
   blockedRef.current = onBlocked;
   const { fallbackS, loopMarginS, handshakeMs } = SETTINGS.hover.clip;
   const start = highlight.start_s;
   const end = clipEnd(highlight, fallbackS);
-  const src = youtubeClipUrl(highlight, fallbackS, window.location.origin);
+  const src = youtubeClipUrl(highlight, fallbackS, window.location.origin, controls);
 
   useEffect(() => {
     const frame = ref.current;
@@ -89,13 +99,14 @@ export function ClipPreview({ highlight, onBlocked }: { highlight: Highlight; on
   return (
     <iframe
       ref={ref}
-      className="clip-preview"
+      className={controls ? "clip-player" : "clip-preview"}
       src={src}
-      title="Goal clip preview"
-      allow="autoplay; encrypted-media; picture-in-picture"
+      title={controls ? "Goal clip" : "Goal clip preview"}
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+      allowFullScreen={controls}
       referrerPolicy="strict-origin-when-cross-origin"
-      tabIndex={-1}
-      data-testid="clip-preview"
+      tabIndex={controls ? 0 : -1}
+      data-testid={controls ? "clip-player" : "clip-preview"}
     />
   );
 }

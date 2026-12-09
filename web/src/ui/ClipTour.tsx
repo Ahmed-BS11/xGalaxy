@@ -1,11 +1,9 @@
 /**
- * "Clips" button: flies to the next goal that has a curated clip and opens its
- * preview, so the few dozen clip stars can be found among thousands without
- * hunting for their markers.
+ * "Clips" button: flies to the next goal that has a curated clip and opens it,
+ * so clip stars can be found among thousands without hunting for their markers.
  *
- * Each press selects the next clip goal (the camera flies to it and the side
- * panel opens) and shows its hover card at the centre of the view, where the
- * fly-to puts the star. Clips the player has refused to show are skipped.
+ * Each press selects the next clip goal: the camera flies to it and the side
+ * panel opens with the clip playing. Clips the player has refused to show are skipped.
  */
 import { useState } from "react";
 import { useClips } from "../state/clips";
@@ -33,9 +31,7 @@ export function ClipTour() {
     const row = nextClipRow(rows, current, blocked);
     if (row === null) return;
     setCurrent(row);
-    const { select, setHover } = useApp.getState();
-    select(row);
-    setHover({ row, x: window.innerWidth / 2, y: window.innerHeight / 2 });
+    useApp.getState().select(row);
   };
 
   return (

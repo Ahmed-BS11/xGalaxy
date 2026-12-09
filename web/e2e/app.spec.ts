@@ -85,25 +85,28 @@ test.describe("star map on the fixture bundle", () => {
     await expect(panel.getByTestId("neighbor-list").locator("li")).toHaveCount(6);
   });
 
-  test("Watch loads the embed only when pressed, and only for curated goals", async ({ app: page }) => {
+  test("a curated goal opens on its clip, with the replay one tap away", async ({ app: page }) => {
     await page.goto(`./?goal=${FIXTURE.goalIds[0]}`);
     await waitForSky(page);
     await expect(page.getByTestId("side-panel")).toBeVisible();
     await expect(page.getByTestId("watch")).toHaveCount(0);
+    await expect(page.getByTestId("media-video")).toHaveCount(0);
+    await expect(page.locator("iframe")).toHaveCount(0);
     await page.goto(`./?goal=${FIXTURE.highlightGoalId}`);
     await waitForSky(page);
-    const watch = page.getByTestId("watch");
-    await expect(watch).toBeVisible();
-    await expect(page.locator("iframe")).toHaveCount(0);
-    await expect(watch.getByTestId("watch-on-youtube")).toHaveAttribute(
+    const panel = page.getByTestId("side-panel");
+    const player = panel.getByTestId("clip-player");
+    await expect(player).toHaveAttribute("src", /\/embed\/fixture-video-id\?start=30&end=42&.*controls=1/);
+    await expect(page.locator("iframe")).toHaveCount(1);
+    await expect(panel.getByTestId("watch-on-youtube")).toHaveAttribute(
       "href",
       "https://www.youtube.com/watch?v=fixture-video-id&t=30s",
     );
-    await watch.getByTestId("watch-button").click();
-    await expect(page.locator("iframe")).toHaveAttribute(
-      "src",
-      "https://www.youtube-nocookie.com/embed/fixture-video-id?start=30",
-    );
+    await panel.getByTestId("media-replay").click();
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await expect(panel.locator(".replay-large")).toBeVisible();
+    await panel.getByTestId("media-video").click();
+    await expect(player).toHaveCount(1);
   });
 
   test("stars with a curated clip are marked once highlights load", async ({ app: page }) => {
@@ -176,7 +179,7 @@ test.describe("star map on the fixture bundle", () => {
     await expect(card).not.toContainText("clip");
   });
 
-  test("the clips button flies to a clip goal and opens its preview", async ({ app: page }) => {
+  test("the clips button flies to a clip goal and plays it in the panel", async ({ app: page }) => {
     await page.goto("./");
     await waitForSky(page);
     const tour = page.getByTestId("clip-tour");
@@ -185,9 +188,7 @@ test.describe("star map on the fixture bundle", () => {
     await expect(tour).toContainText("Clip 1 / 1");
     await expect(page.getByTestId("side-panel")).toBeVisible();
     await expect(page.getByTestId("watch")).toBeVisible();
-    const card = page.getByTestId("hover-card");
-    await expect(card).toContainText("clip");
-    await expect(card.getByTestId("clip-preview")).toHaveAttribute("src", /\/embed\/fixture-video-id\?start=30&end=42/);
+    await expect(page.getByTestId("clip-player")).toHaveAttribute("src", /\/embed\/fixture-video-id\?start=30&end=42/);
   });
 
   test("a search query returns results", async ({ app: page }) => {

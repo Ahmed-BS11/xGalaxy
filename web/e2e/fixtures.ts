@@ -7,8 +7,13 @@ import { expect, test as base, type Page } from "@playwright/test";
 /** Dimension of the fixture search vectors (jina-v2 width). */
 const DIM = 768;
 
-export const test = base.extend<{ app: Page }>({
-  app: async ({ page }, use) => {
+/** localStorage flag of the flight controls overlay (src/ui/FlightHud.tsx). */
+export const HELP_SEEN_KEY = "xgalaxy.flightHelpSeen";
+
+export const test = base.extend<{ app: Page; firstVisit: boolean }>({
+  // Most tests start as a returning visitor, so the controls overlay is closed.
+  firstVisit: [false, { option: true }],
+  app: async ({ page, firstVisit }, use) => {
     await page.route("**/*", (route) => {
       const url = new URL(route.request().url());
       return url.hostname === "localhost" ? route.continue() : route.abort();
@@ -20,6 +25,9 @@ export const test = base.extend<{ app: Page }>({
         embed: async () => v,
       };
     }, DIM);
+    if (!firstVisit) {
+      await page.addInitScript((key: string) => window.localStorage.setItem(key, "1"), HELP_SEEN_KEY);
+    }
     await use(page);
   },
 });

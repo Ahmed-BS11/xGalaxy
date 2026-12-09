@@ -21,6 +21,8 @@ export interface XGalaxyTestHandle {
   neighborSegments(): number;
   fps(): number;
   rowOf(goalId: string): number;
+  /** Camera position and unit forward vector, for flight tests. */
+  pose(): { position: [number, number, number]; forward: [number, number, number] };
 }
 
 declare global {
@@ -51,6 +53,10 @@ export function TestHooks({ bundle }: { bundle: InitialBundle }) {
       },
       fps: () => fpsMeter.fps,
       rowOf: (goalId) => bundle.meta.goal_ids.indexOf(goalId),
+      pose() {
+        const f = camera.getWorldDirection(new Vector3());
+        return { position: camera.position.toArray() as [number, number, number], forward: f.toArray() as [number, number, number] };
+      },
     };
     return () => {
       delete window.__xgalaxy;

@@ -7,12 +7,13 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
-import { BufferAttribute, BufferGeometry, type Points } from "three";
+import { BufferAttribute, BufferGeometry, type Intersection, type Object3D, type Points } from "three";
 import type { InitialBundle } from "../bundle/loader";
 import { useLit } from "../state/derived";
 import { useApp } from "../state/store";
 import { SETTINGS } from "../settings";
 import { clusterColor } from "./colors";
+import { pilot } from "./pilot";
 import { makeStarMaterial } from "./starMaterial";
 
 export function buildStarGeometry(bundle: Pick<InitialBundle, "positions" | "brightness" | "size" | "cluster">): BufferGeometry {
@@ -35,10 +36,18 @@ interface StarHit {
   distanceToRay: number;
 }
 
-function pickStar(e: ThreeEvent<PointerEvent | MouseEvent>, object: Points | null, lit: Uint8Array | null): number | null {
+/** The goal stars' object name, for the flight rig's reticle picking. */
+export const STAR_LAYER_NAME = "goal-stars";
+
+/** Nearest star to the ray among the hits, preferring lit stars over dimmed ones. */
+export function nearestStar(
+  intersections: readonly Intersection[],
+  object: Object3D | null,
+  lit: Uint8Array | null,
+): number | null {
   let best: StarHit | null = null;
   let bestLit = false;
-  for (const hit of e.intersections) {
+  for (const hit of intersections) {
     if (hit.object !== object || hit.index === undefined) continue;
     const isLit = lit ? lit[hit.index] === 1 : true;
     const d = hit.distanceToRay ?? Infinity;
@@ -48,6 +57,10 @@ function pickStar(e: ThreeEvent<PointerEvent | MouseEvent>, object: Points | nul
     }
   }
   return best ? best.index : null;
+}
+
+function pickStar(e: ThreeEvent<PointerEvent | MouseEvent>, object: Points | null, lit: Uint8Array | null): number | null {
+  return nearestStar(e.intersections, object, lit);
 }
 
 export function StarPoints({ bundle }: { bundle: InitialBundle }) {
@@ -94,10 +107,13 @@ export function StarPoints({ bundle }: { bundle: InitialBundle }) {
   return (
     <points
       ref={ref}
+      name={STAR_LAYER_NAME}
       geometry={geometry}
       material={material}
       frustumCulled={false}
       onPointerMove={(e) => {
+        // With the mouse locked the reticle picks (CameraRig); a drag-look is not a hover.
+        if (pilot.locked || pilot.dragging) return;
         const row = pickStar(e, ref.current, lit);
         if (row === null) return;
         e.stopPropagation();
@@ -106,12 +122,13 @@ export function StarPoints({ bundle }: { bundle: InitialBundle }) {
         document.body.style.cursor = "pointer";
       }}
       onPointerOut={() => {
+        if (pilot.locked) return;
         setHover(null);
         document.body.style.cursor = "";
       }}
       onClick={(e) => {
-        // r3f reports pointer travel since pointerdown; a drag rotates, it does not select.
-        if (e.delta > 4) return;
+        // A press that turned into a drag-look, or a reticle pick, is not a click on a star.
+        if (pilot.locked || pilot.dragged || e.delta > SETTINGS.flight.dragThresholdPx) return;
         const row = pickStar(e, ref.current, lit);
         if (row === null) return;
         e.stopPropagation();

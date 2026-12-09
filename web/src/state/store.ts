@@ -45,6 +45,10 @@ export interface AppState {
   filters: Filters;
   search: SearchState;
   camera: CameraRequest | null;
+  /** The pointer is locked to the canvas: the mouse steers the view and the reticle picks. */
+  mouseLook: boolean;
+  /** The flight controls overlay is open. */
+  helpOpen: boolean;
   setBundle: (client: BundleClient, bundle: InitialBundle) => void;
   setLoadError: (message: string) => void;
   setHover: (hover: Hover | null) => void;
@@ -57,6 +61,8 @@ export interface AppState {
   clearSearch: () => void;
   frame: (rows: number[]) => void;
   home: () => void;
+  setMouseLook: (on: boolean) => void;
+  setHelpOpen: (open: boolean) => void;
 }
 
 export const EMPTY_SEARCH: SearchState = {
@@ -83,6 +89,8 @@ export const useApp = create<AppState>()((set) => ({
   filters: {},
   search: EMPTY_SEARCH,
   camera: null,
+  mouseLook: false,
+  helpOpen: false,
   setBundle: (client, bundle) => set({ client, bundle }),
   setLoadError: (loadError) => set({ loadError }),
   setHover: (hover) => set({ hover }),
@@ -109,4 +117,6 @@ export const useApp = create<AppState>()((set) => ({
     })),
   frame: (rows) => set({ camera: { kind: "frame", rows, nonce: ++nonce } }),
   home: () => set({ camera: { kind: "home", nonce: ++nonce } }),
+  setMouseLook: (mouseLook) => set({ mouseLook }),
+  setHelpOpen: (helpOpen) => set({ helpOpen }),
 }));

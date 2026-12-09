@@ -1,6 +1,6 @@
 /**
- * The 3D sky: goal stars, background starfield, neighbour lines, constellation
- * labels, bloom and the camera rig, in one react-three-fiber canvas.
+ * The 3D sky: goal stars, endless background and dust, neighbour lines,
+ * constellation labels, bloom and the flight camera, in one react-three-fiber canvas.
  */
 import { Canvas } from "@react-three/fiber";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
@@ -26,7 +26,7 @@ export function Galaxy({ bundle, stress }: GalaxyProps) {
   return (
     <div className="galaxy" data-testid="galaxy">
       <Canvas
-        camera={{ fov: SETTINGS.camera.fov, near: 0.5, far: 4000, position: home.position }}
+        camera={{ fov: SETTINGS.camera.fov, near: SETTINGS.camera.near, far: SETTINGS.camera.far, position: home.position }}
         dpr={[1, 2]}
         gl={{ antialias: false, powerPreference: "high-performance" }}
         onCreated={({ gl }) => gl.setClearColor("#03040a")}

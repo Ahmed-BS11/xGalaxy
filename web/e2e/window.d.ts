@@ -7,5 +7,6 @@ interface Window {
     neighborSegments(): number;
     fps(): number;
     rowOf(goalId: string): number;
+    pose(): { position: [number, number, number]; forward: [number, number, number] };
   };
 }

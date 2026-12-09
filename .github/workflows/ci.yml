@@ -77,6 +77,10 @@ jobs:
       - name: Initial-load budget (fixture bundle)
         run: pnpm budget dist ../tests/fixtures/bundle
 
+      # The same integrity check the deploy runs on the release bundle.
+      - name: Verify the fixture bundle
+        run: node scripts/verify-bundle.mjs ../tests/fixtures/bundle
+
       - name: Playwright version
         id: playwright
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"

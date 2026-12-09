@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { BundleClient } from "./bundle/loader";
 import { DATA_URL, SETTINGS } from "./settings";
 import { Galaxy } from "./scene/Galaxy";
+import { toWorld } from "./scene/world";
 import { StatsOverlay } from "./scene/DevStats";
 import { formatLink, parseLink } from "./state/deepLink";
 import { useApp } from "./state/store";
@@ -25,7 +26,8 @@ function useBundle(): void {
     const client = new BundleClient(DATA_URL, { shardCacheSize: SETTINGS.bundle.shardCacheSize });
     client
       .loadInitial()
-      .then((bundle) => {
+      .then((loaded) => {
+        const bundle = toWorld(loaded, SETTINGS.world.scale);
         setBundle(client, bundle);
         const link = parseLink(window.location.search);
         if (link.goalId) {

@@ -18,6 +18,9 @@ export const SEARCH_MODEL_ID = "Xenova/jina-embeddings-v2-base-en";
 export const SEARCH_MODEL_DTYPE: "q4f16" | "fp16" | "q8" | "fp32" =
   (import.meta.env.VITE_SEARCH_MODEL_DTYPE as "q4f16" | "fp16" | "q8" | "fp32" | undefined) ?? "q4f16";
 
+/** World units per bundle unit (see SETTINGS.world.scale). */
+const WORLD_SCALE = 8;
+
 export const SETTINGS = {
   bundle: {
     /** Goal shards kept in memory (~370 kB of JSON each on the full data). */
@@ -36,38 +39,72 @@ export const SETTINGS = {
     /** Pause at the end of a loop before restarting (ms). */
     loopPauseMs: 1400,
   },
+  world: {
+    /**
+     * The bundle's sky has radius 100; the scene multiplies every position by this,
+     * so neighbouring goals are tens of units apart and flying past one feels like
+     * passing a star rather than nudging a dot. Only the frontend scales: the
+     * bundle contract is unchanged.
+     */
+    scale: WORLD_SCALE,
+  },
   stars: {
-    /** Point size in pixels at distance 100 for a size-1, brightness-1 star. */
+    /** Point size in pixels at distance sizeRefDistance for a size-1, brightness-1 star. */
     baseSizePx: 7,
-    /** Largest point sprite (px at device pixel ratio 1), so close stars stay stars, not blobs. */
-    maxSizePx: 30,
+    /** Distance (world units) at which a star is drawn baseSizePx wide; closer stars grow. */
+    sizeRefDistance: 400,
+    /** Smallest point sprite (px), so far stars stay visible instead of vanishing. */
+    minSizePx: 1.8,
+    /** Largest point sprite (px at device pixel ratio 1): a star flown right past stays a star, not a disc. */
+    maxSizePx: 44,
     /** Alpha multiplier of stars that fail the filters or the search. */
     dimAlpha: 0.1,
-    /** Raycast threshold in world units (sky radius is 100). */
-    pickThreshold: 1.6,
-    /** Background stars, purely decorative. */
+    /**
+     * Depth fade: stars keep full alpha up to fadeNear, then fade toward fadeMin at
+     * fadeFar (world units), so distant regions read as haze, not as a wall of points.
+     */
+    fadeNear: 1400,
+    fadeFar: 6000,
+    fadeMin: 0.35,
+    /** Raycast threshold in world units: the same share of the star spacing as before scaling. */
+    pickThreshold: 1.6 * WORLD_SCALE,
+    /** Far background stars, purely decorative; they ride with the camera so they are never reached. */
     backgroundCount: 4000,
-    backgroundRadius: 900,
+    backgroundRadius: 30_000,
+  },
+  dust: {
+    /**
+     * Wrapping layers of faint dust around the camera: the only thing near you in
+     * empty space, so they show motion and speed. Each layer is a box of `box` world
+     * units tiled infinitely; the nearer, denser layer gives the strongest parallax.
+     */
+    layers: [
+      { count: 2600, box: 420, sizePx: 1.6, alpha: 0.55 },
+      { count: 2200, box: 2400, sizePx: 1.3, alpha: 0.4 },
+    ],
   },
   camera: {
-    fov: 55,
+    fov: 60,
+    near: 0.5,
+    /** Far enough for the background shell; depth precision does not matter for additive points. */
+    far: 60_000,
     /**
      * The home view fits homeMargin x the sphere holding homeQuantile of the stars:
-     * on the full data ~93% of goals lie within r = 31 and the penalty constellations
-     * near r = 95, so fitting all of them would leave the core a speck.
+     * on the full data ~93% of goals lie within r = 31 (x scale) and the penalty
+     * constellations near r = 95, so fitting all of them would leave the core a speck.
      */
     homeQuantile: 0.9,
-    homeMargin: 1.8,
-    /** Distance kept from a star after clicking it. */
-    focusDistance: 22,
+    homeMargin: 1.5,
+    /** Distance kept from a star after flying to it. */
+    focusDistance: 110,
     /** Framing a result set fits this share of it, so a few outliers do not zoom out to the whole sky. */
     frameQuantile: 0.8,
     tweenMs: 900,
   },
   labels: {
     /** Constellation names are fully opaque nearer than this and invisible beyond fadeFar. */
-    fadeNear: 90,
-    fadeFar: 320,
+    fadeNear: 900,
+    fadeFar: 2800,
     /** Extra spacing (px) kept between labels when decluttering. */
     padPx: 10,
   },

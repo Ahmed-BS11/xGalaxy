@@ -466,6 +466,13 @@ button:focus-visible {
   font-size: 13px;
 }
 
+.watch-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--accent);
+}
+
 .hover-meta {
   font-size: 12px;
   margin-bottom: 6px !important;

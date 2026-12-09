@@ -1,0 +1,81 @@
+// URL shapes of the curated-clip embeds and the hover clip's loop decision.
+import { describe, expect, it } from "vitest";
+import {
+  clipEnd,
+  loopAction,
+  parsePlayerMessage,
+  PLAYER_ENDED,
+  playerCommand,
+  youtubeClipUrl,
+  youtubeEmbedUrl,
+  youtubeWatchUrl,
+} from "./youtube";
+
+const H = { youtube_id: "abc_DEF-123", start_s: 30, end_s: 42 };
+
+describe("youtube URLs", () => {
+  it("embeds the side panel player at the goal moment", () => {
+    expect(youtubeEmbedUrl(H)).toBe("https://www.youtube-nocookie.com/embed/abc_DEF-123?start=30");
+  });
+
+  it("links to the goal moment on youtube.com", () => {
+    expect(youtubeWatchUrl(H)).toBe("https://www.youtube.com/watch?v=abc_DEF-123&t=30s");
+  });
+
+  it("escapes ids", () => {
+    expect(youtubeWatchUrl({ youtube_id: "a&b", start_s: 0 })).toBe("https://www.youtube.com/watch?v=a%26b&t=0s");
+  });
+
+  it("builds a muted, autoplaying, trimmed loop on the privacy-enhanced host", () => {
+    const url = new URL(youtubeClipUrl(H, 12, "http://localhost:5175"));
+    expect(url.origin + url.pathname).toBe("https://www.youtube-nocookie.com/embed/abc_DEF-123");
+    const p = Object.fromEntries(url.searchParams);
+    expect(p).toMatchObject({
+      start: "30",
+      end: "42",
+      autoplay: "1",
+      mute: "1",
+      loop: "1",
+      // A single video loops only as a one-item playlist of itself.
+      playlist: "abc_DEF-123",
+      controls: "0",
+      playsinline: "1",
+      enablejsapi: "1",
+      origin: "http://localhost:5175",
+    });
+  });
+
+  it("falls back to a fixed clip length without end_s", () => {
+    expect(clipEnd({ youtube_id: "x", start_s: 30 }, 12)).toBe(42);
+    expect(clipEnd({ youtube_id: "x", start_s: 30, end_s: null }, 12)).toBe(42);
+    // A bad end (not after the start) is ignored rather than producing an empty clip.
+    expect(clipEnd({ youtube_id: "x", start_s: 30, end_s: 30 }, 12)).toBe(42);
+    expect(clipEnd(H, 12)).toBe(42);
+    expect(new URL(youtubeClipUrl({ youtube_id: "x", start_s: 5 }, 8)).searchParams.get("end")).toBe("13");
+    expect(new URL(youtubeClipUrl(H, 12)).searchParams.has("origin")).toBe(false);
+  });
+});
+
+describe("clip loop", () => {
+  it("seeks back at the end, when ended, and when the native loop restarts at 0", () => {
+    expect(loopAction({ currentTime: 35 }, 30, 42, 0.4)).toBeNull();
+    expect(loopAction({ currentTime: 41.7 }, 30, 42, 0.4)).toBe("seek");
+    expect(loopAction({ playerState: PLAYER_ENDED }, 30, 42, 0.4)).toBe("seek");
+    expect(loopAction({ currentTime: 0.2 }, 30, 42, 0.4)).toBe("seek");
+    // Just before the start (seek landed on a keyframe) is not a restart.
+    expect(loopAction({ currentTime: 29.5 }, 30, 42, 0.4)).toBeNull();
+    expect(loopAction({ playerState: 1 }, 30, 42, 0.4)).toBeNull();
+  });
+
+  it("parses player messages and ignores everything else", () => {
+    expect(parsePlayerMessage('{"event":"infoDelivery","info":{"currentTime":31.2}}')).toEqual({ currentTime: 31.2 });
+    expect(parsePlayerMessage('{"event":"onStateChange","info":0}')).toEqual({ playerState: 0 });
+    expect(parsePlayerMessage('{"event":"onReady"}')).toBeNull();
+    expect(parsePlayerMessage("not json")).toBeNull();
+    expect(parsePlayerMessage({ event: "infoDelivery" })).toBeNull();
+  });
+
+  it("speaks the embed's command protocol", () => {
+    expect(JSON.parse(playerCommand("seekTo", [30, true]))).toMatchObject({ event: "command", func: "seekTo", args: [30, true] });
+  });
+});

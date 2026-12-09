@@ -220,6 +220,8 @@ export interface Highlight {
   goal_id: string;
   youtube_id: string;
   start_s: number;
+  /** Clip end (s); optional within contract 1, so bundles exported before it omit the key. */
+  end_s?: number | null;
 }
 
 export interface Highlights {

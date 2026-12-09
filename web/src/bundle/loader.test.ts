@@ -120,6 +120,7 @@ describe("lazy files", () => {
     const [row, entry] = [...h.entries()][0]!;
     expect(entry.row).toBe(row);
     expect(entry.youtube_id).toBe("fixture-video-id");
+    expect([entry.start_s, entry.end_s]).toEqual([30, 42]);
   });
 });
 

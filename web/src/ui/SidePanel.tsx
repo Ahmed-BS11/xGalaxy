@@ -10,10 +10,7 @@ import { useApp } from "../state/store";
 import { clusterCss } from "../scene/colors";
 import { formatMinute, formatScore, formatXg, humanize, summarize } from "./format";
 import { useGoal } from "./useGoal";
-
-export function youtubeEmbedUrl(h: Pick<Highlight, "youtube_id" | "start_s">): string {
-  return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(h.youtube_id)}?start=${h.start_s}`;
-}
+import { youtubeEmbedUrl, youtubeWatchUrl } from "./youtube";
 
 function useHighlight(row: number | null): Highlight | null {
   const client = useApp((s) => s.client);
@@ -53,6 +50,9 @@ function Watch({ highlight }: { highlight: Highlight }) {
           ▶ Watch the official highlight
         </button>
       )}
+      <a className="watch-link" href={youtubeWatchUrl(highlight)} target="_blank" rel="noopener noreferrer" data-testid="watch-on-youtube">
+        Watch on YouTube ↗
+      </a>
     </section>
   );
 }

@@ -2,14 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_PITCH,
   approach,
-  cruiseFromWheel,
   flyDurationMs,
   forwardOf,
   lookAtAngles,
   smoothLook,
+  stepCruise,
   stepVelocity,
   thrustFromKeys,
   turnLook,
+  wheelNotches,
   type Vec3,
 } from "./flight";
 
@@ -123,11 +124,20 @@ describe("mouse look", () => {
 });
 
 describe("cruise speed and fly-to", () => {
-  it("changes the cruise speed by one factor per wheel notch, within bounds", () => {
-    expect(cruiseFromWheel(100, -100, 1.2, 5, 3000)).toBeCloseTo(120);
-    expect(cruiseFromWheel(100, 100, 1.2, 5, 3000)).toBeCloseTo(100 / 1.2);
-    expect(cruiseFromWheel(6, 1000, 1.2, 5, 3000)).toBe(5);
-    expect(cruiseFromWheel(2900, -1000, 1.2, 5, 3000)).toBe(3000);
+  it("changes the cruise speed by one factor per step, within bounds", () => {
+    expect(stepCruise(100, 1, 1.2, 5, 3000)).toBeCloseTo(120);
+    expect(stepCruise(100, -1, 1.2, 5, 3000)).toBeCloseTo(100 / 1.2);
+    expect(stepCruise(6, -3, 1.2, 5, 3000)).toBe(5);
+    expect(stepCruise(2900, 3, 1.2, 5, 3000)).toBe(3000);
+  });
+
+  it("turns wheel deltas into signed notches: up is forward, one event at most 3", () => {
+    expect(wheelNotches(-100)).toBeCloseTo(1);
+    expect(wheelNotches(100)).toBeCloseTo(-1);
+    expect(wheelNotches(-12)).toBeCloseTo(0.12);
+    expect(wheelNotches(-5000)).toBe(3);
+    // Firefox line mode: 3 lines is one notch.
+    expect(wheelNotches(3, 1)).toBeCloseTo(-0.99);
   });
 
   it("takes longer for longer trips, within bounds", () => {

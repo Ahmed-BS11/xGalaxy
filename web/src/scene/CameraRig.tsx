@@ -3,10 +3,13 @@
  *
  * Keys thrust in camera space (flight.ts holds the bindings and the math), the
  * velocity eases toward the thrust and glides to a stop when keys are released,
- * Shift ramps a boost in, the wheel sets the cruise speed, and dragging (or the
- * locked mouse) turns a smoothed view. Store camera requests (a clicked star, a
- * result set, home) become an eased fly-to that any steering input cancels.
- * While the mouse is locked, a centre reticle picks stars instead of the cursor.
+ * Shift ramps a boost in, + / - set the cruise speed, the wheel pushes the camera
+ * along the view, and dragging (or the locked mouse) turns a smoothed view.
+ * Holding the left button still flies forward (with Shift, boosted); moving the
+ * mouse while holding then steers, while a quick drag only looks around and a
+ * short press stays a click. Store camera requests (a clicked star, a result set,
+ * home) become an eased fly-to that any steering input cancels. While the mouse
+ * is locked, a centre reticle picks stars instead of the cursor.
  */
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
@@ -16,18 +19,19 @@ import { easeInOut } from "../replay/timeline";
 import { SETTINGS } from "../settings";
 import { useLit } from "../state/derived";
 import { useApp } from "../state/store";
-import { boundingSphere, framePose, type CameraPose, type Vec3 } from "./camera";
+import { approachPose, boundingSphere, framePose, type CameraPose, type Vec3 } from "./camera";
 import {
   BOOST_KEYS,
   KEY_THRUST,
   approach,
-  cruiseFromWheel,
   flyDurationMs,
   lookAtAngles,
   smoothLook,
+  stepCruise,
   stepVelocity,
   thrustFromKeys,
   turnLook,
+  wheelNotches,
   type Look,
 } from "./flight";
 import { pilot } from "./pilot";
@@ -56,6 +60,9 @@ export function homePose(positions: Float32Array): CameraPose {
 /** Keys the rig handles; anything else (Tab, shortcuts) keeps its browser meaning. */
 const FLIGHT_KEYS = new Set([...Object.keys(KEY_THRUST), ...BOOST_KEYS]);
 
+/** + / - (main row or keypad) step the cruise speed. */
+const CRUISE_KEYS: Readonly<Record<string, number>> = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 };
+
 /** Typing in the search box or a filter must not fly the camera. */
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -69,6 +76,14 @@ function quatOf(look: Look, out: Quaternion): Quaternion {
 function lookOf(q: Quaternion): Look {
   const e = new Euler().setFromQuaternion(q, "YXZ");
   return { yaw: e.y, pitch: e.x };
+}
+
+/** Stop a fly-to where it is and hand the view back to the pilot without a jump. */
+function cancelFlyInFrame(r: Rig, q: Quaternion): void {
+  if (!r.fly) return;
+  r.look = lookOf(q);
+  r.lookTarget = { ...r.look };
+  r.fly = null;
 }
 
 interface Fly {
@@ -91,6 +106,11 @@ interface Rig {
   /** Active pointers on the canvas (mouse or touch), for drag-look and pinch. */
   pointers: Map<number, { x: number; y: number; startX: number; startY: number }>;
   pinch: number | null;
+  /**
+   * The left mouse button is down: since when, whether a drag began before the
+   * hold delay (then it only looks around), and whether it now thrusts.
+   */
+  press: { at: number; lookOnly: boolean; thrusting: boolean } | null;
   frame: number;
 }
 
@@ -112,6 +132,7 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
     fly: null,
     pointers: new Map(),
     pinch: null,
+    press: null,
     frame: 0,
   });
   const tmp = useRef({ v: new Vector3(), ray: new Raycaster(), centre: new Vector2(0, 0) });
@@ -140,7 +161,10 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
       const rows = request.kind === "star" ? [request.row] : request.rows;
       if (rows.length === 0) return;
       const { center, radius } = boundingSphere(bundle.positions, rows, SETTINGS.camera.frameQuantile);
-      to = framePose(from, center, radius, fov, focusDistance);
+      to =
+        request.kind === "star"
+          ? approachPose(from, center, focusDistance, SETTINGS.camera.focusCloser, SETTINGS.camera.focusMin)
+          : framePose(from, center, radius, fov, focusDistance);
     }
     const toPos = new Vector3(...to.position);
     rig.current.fly = {
@@ -159,13 +183,7 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
     const el = gl.domElement;
     const r = rig.current;
     const { flight } = SETTINGS;
-    const cancelFly = () => {
-      if (!r.fly) return;
-      // Hand control back where the fly-to stopped, without a jump.
-      r.look = lookOf(camera.quaternion);
-      r.lookTarget = { ...r.look };
-      r.fly = null;
-    };
+    const cancelFly = () => cancelFlyInFrame(r, camera.quaternion);
     const turn = (dx: number, dy: number) => {
       cancelFly();
       r.lookTarget = turnLook(r.lookTarget, dx, dy, flight.lookSensitivity);
@@ -185,6 +203,12 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
         r.keys.add(e.code);
         return;
       }
+      const cruiseStep = CRUISE_KEYS[e.code];
+      if (cruiseStep !== undefined) {
+        e.preventDefault();
+        r.cruise = stepCruise(r.cruise, cruiseStep, flight.cruiseStep, flight.minSpeed, flight.maxSpeed);
+        return;
+      }
       if (e.repeat) return;
       if (e.code === "KeyH") useApp.getState().home();
       else if (e.code === "KeyL") toggleLock();
@@ -200,6 +224,7 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
       if (pilot.locked) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       pilot.dragged = false;
+      if (e.pointerType === "mouse") r.press = { at: performance.now(), lookOnly: false, thrusting: false };
       r.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY });
       if (r.pointers.size === 2) {
         const [a, b] = [...r.pointers.values()];
@@ -227,6 +252,8 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
       if (!pilot.dragging && Math.hypot(e.clientX - p.startX, e.clientY - p.startY) > flight.dragThresholdPx) {
         pilot.dragging = true;
         pilot.dragged = true;
+        // A drag that starts before the hold delay is a pure look-around.
+        if (r.press && !r.press.thrusting) r.press.lookOnly = true;
         el.setPointerCapture(e.pointerId);
         useApp.getState().setHover(null);
       }
@@ -236,15 +263,24 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
       r.pointers.delete(e.pointerId);
       if (r.pointers.size < 2) r.pinch = null;
       if (r.pointers.size === 0) pilot.dragging = false;
+      if (e.pointerType === "mouse") r.press = null;
     };
     const onMouseMove = (e: MouseEvent) => {
       if (pilot.locked) turn(e.movementX, e.movementY);
     };
     const onMouseDown = (e: MouseEvent) => {
       if (!pilot.locked || e.button !== 0) return;
-      // Click with the mouse locked: select what the reticle is on, then free the
-      // mouse so the side panel can be used.
+      // The reticle, not the cursor, picks while locked: keep the star layer's own click out.
       pilot.dragged = true;
+      r.press = { at: performance.now(), lookOnly: false, thrusting: false };
+    };
+    const onMouseUp = (e: MouseEvent) => {
+      if (!pilot.locked || e.button !== 0 || !r.press) return;
+      const clicked = !r.press.thrusting;
+      r.press = null;
+      if (!clicked) return;
+      // A short click with the mouse locked: select what the reticle is on, then
+      // free the mouse so the side panel can be used.
       const hover = useApp.getState().hover;
       if (hover) useApp.getState().select(hover.row);
       document.exitPointerLock();
@@ -253,10 +289,16 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
       pilot.locked = document.pointerLockElement === el;
       useApp.getState().setMouseLook(pilot.locked);
       if (!pilot.locked) useApp.getState().setHover(null);
+      r.press = null;
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      r.cruise = cruiseFromWheel(r.cruise, e.deltaY, flight.wheelStep, flight.minSpeed, flight.maxSpeed);
+      cancelFly();
+      // An impulse along the view: the glide then eases it out, so one notch is a
+      // short, smooth hop and a fast spin travels further.
+      const kick = wheelNotches(e.deltaY, e.deltaMode) * r.cruise * flight.wheelImpulse;
+      const f = camera.getWorldDirection(tmp.current.v);
+      r.velocity = [r.velocity[0] + f.x * kick, r.velocity[1] + f.y * kick, r.velocity[2] + f.z * kick];
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -267,6 +309,7 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
     el.addEventListener("pointerup", onPointerUp);
     el.addEventListener("pointercancel", onPointerUp);
     el.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("mouseup", onMouseUp);
     el.addEventListener("wheel", onWheel, { passive: false });
     document.addEventListener("mousemove", onMouseMove);
     document.addEventListener("pointerlockchange", onLockChange);
@@ -279,6 +322,7 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
       el.removeEventListener("pointerup", onPointerUp);
       el.removeEventListener("pointercancel", onPointerUp);
       el.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("mouseup", onMouseUp);
       el.removeEventListener("wheel", onWheel);
       document.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("pointerlockchange", onLockChange);
@@ -303,10 +347,19 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
         r.lookTarget = { ...r.look };
         r.fly = null;
       }
-    } else {
+    }
+    // Holding the left button still past the hold delay flies forward; from then
+    // on the release is not a click, and moving the mouse steers the flight.
+    const press = r.press;
+    if (press && !press.lookOnly && !press.thrusting && performance.now() - press.at >= flight.holdThrustMs) {
+      press.thrusting = true;
+      pilot.dragged = true;
+      cancelFlyInFrame(r, camera.quaternion);
+    }
+    if (!r.fly) {
       const boosting = r.keys.has("ShiftLeft") || r.keys.has("ShiftRight");
       r.boost = approach(r.boost, boosting ? flight.boostFactor : 1, flight.boostRate, dt);
-      const thrust = thrustFromKeys(r.keys);
+      const thrust = thrustFromKeys(press?.thrusting ? [...r.keys, "KeyW"] : r.keys);
       const thrusting = thrust[0] !== 0 || thrust[1] !== 0 || thrust[2] !== 0;
       t.v.set(thrust[0], thrust[1], thrust[2]).applyQuaternion(camera.quaternion).multiplyScalar(r.cruise * r.boost);
       const step = stepVelocity(r.velocity, [t.v.x, t.v.y, t.v.z], thrusting ? flight.accelRate : flight.glideRate, dt);

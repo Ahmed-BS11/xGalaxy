@@ -1,6 +1,6 @@
 /**
  * Pure flight math for the first-person camera: key bindings, velocity with
- * inertia, boost ramp, cruise speed, smoothed mouse look and fly-to timing.
+ * inertia, boost ramp, cruise speed, wheel impulses, smoothed mouse look and fly-to timing.
  *
  * Every rate is a continuous-time constant (1/s) applied through exp(-rate * dt),
  * so motion is identical at 30, 60 or 144 fps: two half-frames give the same
@@ -67,11 +67,20 @@ export function stepVelocity(v: Vec3, target: Vec3, rate: number, dt: number): {
   return { v: nv, dx };
 }
 
-/** Cruise speed after a wheel step: multiplicative, so each notch feels the same at any speed. */
-export function cruiseFromWheel(speed: number, deltaY: number, step: number, min: number, max: number): number {
-  const notches = Math.sign(deltaY) * Math.min(3, Math.max(1, Math.abs(deltaY) / 100));
-  const next = speed * Math.pow(step, -notches);
-  return Math.max(min, Math.min(max, next));
+/**
+ * Signed wheel notches, forward positive: wheel up (negative deltaY) flies forward.
+ * One mouse notch is ~100 px; trackpads send many small deltas, so each event
+ * counts in proportion, and one event never counts for more than 3 notches.
+ */
+export function wheelNotches(deltaY: number, deltaMode = 0): number {
+  // deltaMode 1 (lines, Firefox) reports ~3 per notch instead of ~100 px.
+  const px = deltaMode === 1 ? deltaY * 33 : deltaY;
+  return -Math.sign(px) * Math.min(3, Math.abs(px) / 100);
+}
+
+/** Cruise speed after `notches` steps up (positive) or down: multiplicative, so each step feels the same at any speed. */
+export function stepCruise(speed: number, notches: number, step: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, speed * Math.pow(step, notches)));
 }
 
 export interface Look {

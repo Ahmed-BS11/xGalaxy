@@ -6,6 +6,7 @@ import { BundleClient } from "./bundle/loader";
 import { DATA_URL, SETTINGS } from "./settings";
 import { Galaxy } from "./scene/Galaxy";
 import { toWorld } from "./scene/world";
+import { FlightHud } from "./ui/FlightHud";
 import { StatsOverlay } from "./scene/DevStats";
 import { formatLink, parseLink } from "./state/deepLink";
 import { useApp } from "./state/store";
@@ -91,9 +92,10 @@ export function App() {
       </header>
       <FiltersPanel bundle={bundle} />
       <footer className="legend muted">
-        Each star is a goal. Brighter = less likely (1 − xG). Hover to replay, click for details, drag to orbit.
+        Each star is a goal. Brighter = less likely (1 − xG). Fly with WASD, drag to look, hover to replay, click for details.
         <span className="credit"> Data: StatsBomb open data.</span>
       </footer>
+      <FlightHud />
       <HoverCard bundle={bundle} />
       <SidePanel bundle={bundle} />
       {SHOW_STATS ? <StatsOverlay /> : null}

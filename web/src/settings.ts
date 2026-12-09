@@ -83,6 +83,30 @@ export const SETTINGS = {
       { count: 2200, box: 2400, sizePx: 1.3, alpha: 0.4 },
     ],
   },
+  flight: {
+    /** Default cruise speed (world units/s): the dense core is about 500 units across. */
+    cruiseSpeed: 90,
+    /** Wheel range of the cruise speed, and the factor of one wheel notch. */
+    minSpeed: 6,
+    maxSpeed: 3000,
+    wheelStep: 1.2,
+    /** Velocity response while thrusting (1/s): about 0.3 s to reach cruise. */
+    accelRate: 3.2,
+    /** Velocity decay with no key held (1/s): a slower glide to a stop. */
+    glideRate: 1.6,
+    /** Shift multiplies the speed by up to boostFactor, ramping in at boostRate (1/s). */
+    boostFactor: 7,
+    boostRate: 1.8,
+    /** Mouse look: radians per pixel, and how fast the view catches up with the mouse (1/s). */
+    lookSensitivity: 0.0024,
+    lookRate: 16,
+    /** Pointer travel (px) that turns a press into a drag-look instead of a click. */
+    dragThresholdPx: 4,
+    /** Two-finger pinch: world units moved per pixel of spread change, times the cruise ratio. */
+    pinchUnitsPerPx: 2.2,
+    /** Reticle picking while the mouse is locked runs every this many frames. */
+    reticlePickEvery: 3,
+  },
   camera: {
     fov: 60,
     near: 0.5,
@@ -99,7 +123,9 @@ export const SETTINGS = {
     focusDistance: 110,
     /** Framing a result set fits this share of it, so a few outliers do not zoom out to the whole sky. */
     frameQuantile: 0.8,
-    tweenMs: 900,
+    /** Fly-to duration bounds (ms); it grows with the log of the distance in between. */
+    flyMinMs: 900,
+    flyMaxMs: 2600,
   },
   labels: {
     /** Constellation names are fully opaque nearer than this and invisible beyond fadeFar. */

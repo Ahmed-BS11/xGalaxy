@@ -51,8 +51,28 @@ export function youtubeClipUrl(h: ClipFields, fallbackS: number, origin?: string
   return `${EMBED}${id}?${params.toString()}`;
 }
 
-/** Player state codes in the embed's infoDelivery messages. */
+/**
+ * The video's own poster on YouTube's image host, shown while the player loads.
+ * hqdefault exists for every video (maxresdefault does not) and is 4:3 with the
+ * 16:9 frame letterboxed inside, so `object-fit: cover` in a 16:9 box crops
+ * exactly the black bars away.
+ */
+export function youtubeThumbnailUrl(h: Pick<Highlight, "youtube_id">): string {
+  return `https://i.ytimg.com/vi/${encodeURIComponent(h.youtube_id)}/hqdefault.jpg`;
+}
+
+/**
+ * Hosts the embed reaches before its first video frame, in request order: the
+ * player page and its scripts, the poster image, and the player's bootstrap
+ * calls. Video segments come from a per-session googlevideo.com shard whose name
+ * is not known in advance, so it cannot be warmed. (No doubleclick.net request
+ * is made by the nocookie player.)
+ */
+export const EMBED_WARM_HOSTS = ["https://www.youtube-nocookie.com", "https://i.ytimg.com", "https://www.google.com"] as const;
+
+/** Player state codes in the embed's infoDelivery and onStateChange messages. */
 export const PLAYER_ENDED = 0;
+export const PLAYER_PLAYING = 1;
 
 export interface PlayerInfo {
   currentTime?: number;
@@ -72,6 +92,26 @@ export function loopAction(info: PlayerInfo, start: number, end: number, marginS
   if (t === undefined) return null;
   if (t >= end - marginS || t < start - 1) return "seek";
   return null;
+}
+
+/**
+ * Fold one player update into what is known so far. infoDelivery messages are
+ * deltas: the state and the time often arrive in separate messages.
+ */
+export function mergePlayerInfo(known: PlayerInfo, update: PlayerInfo): PlayerInfo {
+  return {
+    currentTime: update.currentTime ?? known.currentTime,
+    playerState: update.playerState ?? known.playerState,
+  };
+}
+
+/**
+ * Whether the goal moment is actually on screen: the player is playing and has
+ * reached the clip start. Until then the embed shows black, its spinner or a
+ * frame from before the seek, so the page keeps it hidden behind the poster.
+ */
+export function clipOnScreen(info: PlayerInfo, start: number): boolean {
+  return info.playerState === PLAYER_PLAYING && info.currentTime !== undefined && info.currentTime >= start;
 }
 
 /** postMessage payloads understood by the embed's JS API (the protocol iframe_api.js speaks). */

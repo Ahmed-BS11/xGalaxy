@@ -3,14 +3,16 @@
  * that plays once as soon as the goal's shard has loaded. Goals with a curated
  * clip lay a muted real-footage preview over the replay once the pointer rests,
  * unless that goal is already open in the side panel; if the player reports the
- * clip blocked, the replay stays.
+ * clip blocked, the replay stays. Resting on a clip star also warms the
+ * connection to the player, for the preview and for the panel a click opens.
  */
+import { useEffect } from "react";
 import type { InitialBundle } from "../bundle/loader";
 import { Replay } from "../replay/Replay";
 import { SETTINGS } from "../settings";
 import { markClipBlocked, useClip, useClips } from "../state/clips";
 import { useApp } from "../state/store";
-import { ClipPreview, useSettled } from "./ClipPreview";
+import { ClipPreview, useSettled, warmClipEmbed } from "./ClipPreview";
 import { formatMinute, formatXg, summarize } from "./format";
 import { useGoal } from "./useGoal";
 
@@ -27,6 +29,10 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
   // The selected goal already plays in the side panel; a second player would only cost bandwidth.
   const playable = clip && !blocked && clip.row !== selected ? clip : null;
   const showClip = useSettled(playable ? playable.row : null, SETTINGS.hover.clipDelayMs);
+  // Connect while the clip delay runs: the preview, or the panel after a click, then skips DNS and TLS.
+  useEffect(() => {
+    if (playable) warmClipEmbed(playable);
+  }, [playable]);
   if (!hover) return null;
   const c = summarize(bundle, hover.row);
   const vw = window.innerWidth;

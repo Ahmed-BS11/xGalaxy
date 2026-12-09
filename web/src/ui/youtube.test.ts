@@ -1,8 +1,13 @@
-// URL shapes of the curated-clip embeds and the hover clip's loop decision.
+// URL shapes of the curated-clip embeds, the hover clip's loop decision and its reveal.
 import { describe, expect, it } from "vitest";
 import {
   playerError,
   clipEnd,
+  clipOnScreen,
+  EMBED_WARM_HOSTS,
+  mergePlayerInfo,
+  PLAYER_PLAYING,
+  youtubeThumbnailUrl,
   loopAction,
   parsePlayerMessage,
   PLAYER_ENDED,
@@ -58,6 +63,36 @@ describe("youtube URLs", () => {
     expect(clipEnd(H, 12)).toBe(42);
     expect(new URL(youtubeClipUrl({ youtube_id: "x", start_s: 5 }, 8)).searchParams.get("end")).toBe("13");
     expect(new URL(youtubeClipUrl(H, 12)).searchParams.has("origin")).toBe(false);
+  });
+});
+
+describe("clip loading", () => {
+  it("takes the poster from YouTube's image host, at a size every video has", () => {
+    expect(youtubeThumbnailUrl(H)).toBe("https://i.ytimg.com/vi/abc_DEF-123/hqdefault.jpg");
+    expect(youtubeThumbnailUrl({ youtube_id: "a/b" })).toBe("https://i.ytimg.com/vi/a%2Fb/hqdefault.jpg");
+  });
+
+  it("warms the embed host and the poster host", () => {
+    expect(EMBED_WARM_HOSTS).toContain("https://www.youtube-nocookie.com");
+    expect(EMBED_WARM_HOSTS).toContain(new URL(youtubeThumbnailUrl(H)).origin);
+  });
+
+  it("folds delta updates: a time-only message keeps the last state", () => {
+    let known = mergePlayerInfo({}, { playerState: PLAYER_PLAYING });
+    known = mergePlayerInfo(known, { currentTime: 30.4 });
+    expect(known).toEqual({ playerState: PLAYER_PLAYING, currentTime: 30.4 });
+    expect(mergePlayerInfo(known, { playerState: 3 })).toEqual({ playerState: 3, currentTime: 30.4 });
+  });
+
+  it("shows the player only once it plays at or past the clip start", () => {
+    expect(clipOnScreen({}, 30)).toBe(false);
+    // Loaded but not started, buffering, or still before the seek: keep the poster.
+    expect(clipOnScreen({ playerState: -1, currentTime: 30 }, 30)).toBe(false);
+    expect(clipOnScreen({ playerState: 3, currentTime: 30.5 }, 30)).toBe(false);
+    expect(clipOnScreen({ playerState: PLAYER_PLAYING }, 30)).toBe(false);
+    expect(clipOnScreen({ playerState: PLAYER_PLAYING, currentTime: 0.3 }, 30)).toBe(false);
+    expect(clipOnScreen({ playerState: PLAYER_PLAYING, currentTime: 30 }, 30)).toBe(true);
+    expect(clipOnScreen({ playerState: PLAYER_PLAYING, currentTime: 0 }, 0)).toBe(true);
   });
 });
 

@@ -49,7 +49,7 @@ function PanelMedia({ goal, clip }: { goal: GoalDetail | null; clip: Highlight |
       ) : null}
       {showVideo ? (
         <div className="watch-frame">
-          <ClipPreview key={clip.row} highlight={clip} controls onBlocked={() => markClipBlocked(clip.row)} />
+          <ClipPreview key={clip.row} highlight={clip} controls poster onBlocked={() => markClipBlocked(clip.row)} />
         </div>
       ) : (
         replay

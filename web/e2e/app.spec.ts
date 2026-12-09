@@ -92,12 +92,19 @@ test.describe("star map on the fixture bundle", () => {
     await expect(page.getByTestId("watch")).toHaveCount(0);
     await expect(page.getByTestId("media-video")).toHaveCount(0);
     await expect(page.locator("iframe")).toHaveCount(0);
+    // The poster is requested at once (and aborted here, like every external request).
+    const poster = page.waitForRequest("https://i.ytimg.com/vi/fixture-video-id/hqdefault.jpg");
     await page.goto(`./?goal=${FIXTURE.highlightGoalId}`);
     await waitForSky(page);
+    await poster;
     const panel = page.getByTestId("side-panel");
     const player = panel.getByTestId("clip-player");
     await expect(player).toHaveAttribute("src", /\/embed\/fixture-video-id\?start=30&end=42&.*controls=1/);
     await expect(page.locator("iframe")).toHaveCount(1);
+    // The player never reports playing here, so it stays hidden behind the loading state.
+    await expect(panel.getByTestId("clip-frame")).toHaveAttribute("data-live", "false");
+    await expect(panel.getByRole("status", { name: "Loading clip" })).toBeVisible();
+    await expect(player).toHaveCSS("opacity", "0");
     await expect(panel.getByTestId("watch-on-youtube")).toHaveAttribute(
       "href",
       "https://www.youtube.com/watch?v=fixture-video-id&t=30s",
@@ -184,6 +191,9 @@ test.describe("star map on the fixture bundle", () => {
     await waitForSky(page);
     const tour = page.getByTestId("clip-tour");
     await expect(tour).toContainText("Watch goal clips (1)");
+    // Pointing at the button opens the connection to the player ahead of the click.
+    await tour.hover();
+    await expect(page.locator('link[rel="preconnect"][href="https://www.youtube-nocookie.com"]')).toHaveCount(1);
     await tour.click();
     await expect(tour).toContainText("Clip 1 / 1");
     await expect(page.getByTestId("side-panel")).toBeVisible();

@@ -4,9 +4,12 @@
  *
  * Each press selects the next clip goal: the camera flies to it and the side
  * panel opens with the clip playing. Clips the player has refused to show are skipped.
+ * Pointing at the button warms the connection to the player and fetches the
+ * next clip's poster, so the panel starts a beat sooner.
  */
 import { useState } from "react";
 import { useClips } from "../state/clips";
+import { warmClipEmbed } from "./ClipPreview";
 import { useApp } from "../state/store";
 
 /** The clip row after `current` in `rows`, skipping blocked ones; null when none is left. */
@@ -27,6 +30,11 @@ export function ClipTour() {
   if (open.length === 0) return null;
   const position = current === null ? -1 : open.indexOf(current);
 
+  const warm = () => {
+    const row = nextClipRow(rows, current, blocked);
+    warmClipEmbed(row === null ? null : (clips.get(row) ?? null));
+  };
+
   const next = () => {
     const row = nextClipRow(rows, current, blocked);
     if (row === null) return;
@@ -39,6 +47,8 @@ export function ClipTour() {
       type="button"
       className="clip-tour"
       onClick={next}
+      onPointerEnter={warm}
+      onFocus={warm}
       title="Fly to the next goal with a video clip"
       data-testid="clip-tour"
     >

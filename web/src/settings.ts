@@ -191,6 +191,14 @@ export const SETTINGS = {
       loopMarginS: 0.4,
       /** Interval (ms) of the player-API handshake until the embed answers. */
       handshakeMs: 250,
+      /**
+       * The panel player stays hidden behind its poster until it plays the goal;
+       * past this wait (ms) it is shown anyway, so a player that cannot autoplay
+       * can still be started from its own controls.
+       */
+      revealTimeoutMs: 8000,
+      /** Re-warm the embed hosts after this long (ms): browsers drop an unused preconnected socket after ~10 s. */
+      warmTtlMs: 10_000,
     },
   },
   dev: {

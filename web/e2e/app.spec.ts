@@ -167,7 +167,7 @@ test.describe("star map on the fixture bundle", () => {
     await page.goto("./");
     await waitForSky(page);
     const tour = page.getByTestId("clip-tour");
-    await expect(tour).toContainText("1 goals with clips");
+    await expect(tour).toContainText("Watch goal clips (1)");
     await tour.click();
     await expect(tour).toContainText("Clip 1 / 1");
     await expect(page.getByTestId("side-panel")).toBeVisible();

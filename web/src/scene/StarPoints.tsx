@@ -6,7 +6,7 @@
  * so dimmed stars behind a filtered set do not steal the pointer.
  */
 import { useEffect, useMemo, useRef } from "react";
-import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, type Points } from "three";
 import type { InitialBundle } from "../bundle/loader";
 import { useClips } from "../state/clips";
@@ -73,6 +73,10 @@ export function StarPoints({ bundle }: { bundle: InitialBundle }) {
 
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
+  // Drives the clip stars' pulsing ring.
+  useFrame(({ clock }) => {
+    material.uniforms.uTime!.value = clock.elapsedTime;
+  });
 
   useEffect(() => {
     if (!lit) return;

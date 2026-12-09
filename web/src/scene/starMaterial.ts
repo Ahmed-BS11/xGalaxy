@@ -4,8 +4,10 @@
  * Brightness (1 - xG) drives both alpha and size, so improbable goals shine;
  * gl_PointSize is divided by view depth for size attenuation. Additive blending
  * without depth writes lets dense constellations glow, which bloom then picks up.
- * Goals with a real-footage clip (aClip) get a warm tint and an inner ring,
- * inside the selection ring so both show; it fades with the star when dimmed.
+ * Goals with a real-footage clip (aClip) are drawn larger and warm-tinted, never
+ * below a minimum sprite size, with a steady inner ring and a ring pulsing
+ * outward, so the few clip stars stand out among thousands; both rings sit
+ * inside the selection ring so all show, and they fade when the star is dimmed.
  */
 import { AdditiveBlending, Color, ShaderMaterial } from "three";
 import { SETTINGS } from "../settings";
@@ -25,6 +27,7 @@ const vertexShader = /* glsl */ `
   uniform float uPixelRatio;
   uniform float uDimAlpha;
   uniform float uMaxSize;
+  uniform float uClipMinSize;
   varying vec3 vColor;
   varying float vAlpha;
   varying float vHighlight;
@@ -33,11 +36,12 @@ const vertexShader = /* glsl */ `
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     float lit = mix(uDimAlpha, 1.0, aLit);
-    // Clip stars are a little larger so their ring has pixels to draw on.
-    float size = uBaseSize * aSize * (0.45 + 0.75 * aBrightness) * (1.0 + 1.6 * aHighlight) * (1.0 + 0.35 * aClip);
-    gl_PointSize = clamp(size * uPixelRatio * (100.0 / max(-mv.z, 1.0)), 1.5, uMaxSize * uPixelRatio);
-    vAlpha = (0.3 + 0.7 * aBrightness) * lit;
-    vColor = mix(mix(aColor, uClipTint, 0.35 * aClip), vec3(1.0), 0.25 * aBrightness + 0.5 * aHighlight);
+    // Clip stars are larger, and never smaller than uClipMinSize, so their rings have pixels to draw on.
+    float size = uBaseSize * aSize * (0.45 + 0.75 * aBrightness) * (1.0 + 1.6 * aHighlight) * (1.0 + 1.0 * aClip);
+    float minSize = mix(1.5, uClipMinSize, aClip);
+    gl_PointSize = clamp(size * uPixelRatio * (100.0 / max(-mv.z, 1.0)), minSize * uPixelRatio, max(uMaxSize, uClipMinSize) * uPixelRatio);
+    vAlpha = (0.3 + 0.7 * max(aBrightness, aClip)) * lit;
+    vColor = mix(mix(aColor, uClipTint, 0.75 * aClip), vec3(1.0), 0.25 * aBrightness + 0.5 * aHighlight);
     vHighlight = aHighlight;
     vClip = aClip;
     gl_Position = projectionMatrix * mv;
@@ -50,6 +54,8 @@ const fragmentShader = /* glsl */ `
   varying float vHighlight;
   varying float vClip;
   uniform vec3 uClipTint;
+  uniform float uTime;
+  uniform float uClipPulseHz;
 
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
@@ -57,7 +63,10 @@ const fragmentShader = /* glsl */ `
     float core = smoothstep(0.42, 0.0, d);
     float halo = pow(1.0 - d, 2.2) * 0.55;
     float ring = vHighlight * smoothstep(0.08, 0.0, abs(d - 0.82)) * 0.9;
-    float clipRing = vClip * smoothstep(0.1, 0.0, abs(d - 0.58)) * 0.7;
+    float clipRing = vClip * smoothstep(0.1, 0.0, abs(d - 0.58)) * 0.9;
+    // A ring that grows from the core to the edge and fades out, once per pulse.
+    float phase = fract(uTime * uClipPulseHz);
+    clipRing += vClip * smoothstep(0.09, 0.0, abs(d - mix(0.3, 0.95, phase))) * (1.0 - phase) * 0.8;
     float a = (core + halo + ring + clipRing) * vAlpha;
     gl_FragColor = vec4(vColor * (1.1 * core + halo + ring) + uClipTint * clipRing, a);
   }
@@ -73,6 +82,9 @@ export function makeStarMaterial(pixelRatio: number): ShaderMaterial {
       uDimAlpha: { value: SETTINGS.stars.dimAlpha },
       uMaxSize: { value: SETTINGS.stars.maxSizePx },
       uClipTint: { value: new Color(CLIP_TINT) },
+      uClipMinSize: { value: SETTINGS.stars.clipMinSizePx },
+      uClipPulseHz: { value: SETTINGS.stars.clipPulseHz },
+      uTime: { value: 0 },
     },
     transparent: true,
     depthWrite: false,

@@ -41,6 +41,13 @@ export const SETTINGS = {
     baseSizePx: 7,
     /** Largest point sprite (px at device pixel ratio 1), so close stars stay stars, not blobs. */
     maxSizePx: 30,
+    /**
+     * Goals with a curated clip are a few dozen among thousands: they never shrink
+     * below this sprite size (px), so they stay findable from anywhere, and their
+     * ring pulses outward this many times a second.
+     */
+    clipMinSizePx: 9,
+    clipPulseHz: 0.7,
     /** Alpha multiplier of stars that fail the filters or the search. */
     dimAlpha: 0.1,
     /** Raycast threshold in world units (sky radius is 100). */

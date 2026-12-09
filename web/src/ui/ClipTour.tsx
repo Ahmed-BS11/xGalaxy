@@ -49,7 +49,7 @@ export function ClipTour() {
       <span className="clip-tour-icon" aria-hidden="true">
         ▶
       </span>{" "}
-      {position >= 0 ? `Clip ${position + 1} / ${open.length}` : `${open.length} goals with clips`}
+      {position >= 0 ? `Clip ${position + 1} / ${open.length}` : `Watch goal clips (${open.length})`}
     </button>
   );
 }

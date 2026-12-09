@@ -36,6 +36,10 @@ the local Hugging Face cache (run with `HF_HUB_OFFLINE=1`).
   `tests/bundle_fixture.py`, and a hash-seeded fake encoder in place of
   `xgalaxy.embed.semantic.make_encoder`. With 7 goals each has only 6 neighbours, so the
   test sets `eval.k=5`. The test runs the stage twice and requires byte-identical outputs.
+- The finish view (`tests/test_finish.py`) pins its sentences on fixture cards edited into
+  known shapes (an overhead kick from a cross, set pieces, headers, runs, angles) and checks
+  that no text names a player, team, competition or season; its embedding run uses the
+  same fake encoder, so it needs no model.
 - Full-data rerun check: `uv run xgalaxy eval --check` compares every number with the
   previous `eval/metrics.json` and fails (exit 1, files left unchanged) if any moved by
   more than `eval.rerun_tolerance`.

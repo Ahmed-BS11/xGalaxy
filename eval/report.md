@@ -6,7 +6,7 @@ Do neighbouring stars share how the goal was scored?
 
 ## Labels
 
-How each goal was scored, from gold. None of these fields is fed to the geometry view.
+How each goal was scored, from gold. None of these fields is fed to the geometry view; the finish view states some of them on purpose (see the ablation).
 Distances use StatsBomb pitch units (yards) x 0.9144 m.
 
 | Label | Definition | Size | Random agreement |
@@ -25,35 +25,52 @@ Distances use StatsBomb pitch units (yards) x 0.9144 m.
 
 Share of a goal's 10 nearest neighbours with the same label value, averaged per value and then over values (macro). `random` is the expected score of uniformly random neighbours, i.e. the label prior.
 
-| View | technique | body_part | play_pattern | shot_type | long_range | team_move | solo_run | cutback | header | Mean |
-|---|---|---|---|---|---|---|---|---|---|---|
-| random | 0.143 | 0.250 | 0.111 | 0.250 | 0.500 | 0.500 | 0.500 | 0.500 | 0.500 | **0.361** |
-| geometry | 0.180 | 0.381 | 0.430 | 0.777 | 0.735 | 0.839 | 0.577 | 0.633 | 0.718 | **0.585** |
-| semantic-template | 0.155 | 0.312 | 0.137 | 0.298 | 0.511 | 0.555 | 0.509 | 0.502 | 0.531 | **0.390** |
-| semantic-masked | 0.154 | 0.311 | 0.149 | 0.321 | 0.521 | 0.637 | 0.521 | 0.569 | 0.541 | **0.414** |
-| semantic-full † | 0.321 | 0.421 | 0.274 | 0.487 | 0.550 | 0.575 | 0.514 | 0.546 | 0.709 | **0.488** |
-| fused | 0.182 | 0.386 | 0.427 | 0.777 | 0.721 | 0.844 | 0.583 | 0.649 | 0.715 | **0.587** |
+† The view's input states this label outright (a category or flag in its text, `eval.stated_labels`), so agreement on it is partly given. Held-out mean averages only the labels the row does not state; fused states what its weighted views state.
 
-† Leaky: full descriptions name the technique and body part, so semantic-full neighbours share them for free (technique 0.321 vs 0.154, body_part 0.421 vs 0.311 for masked); the headline semantic row is semantic-masked, and fused uses masked.
+| View | technique | body_part | play_pattern | shot_type | long_range | team_move | solo_run | cutback | header | Mean | Held-out mean |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| random | 0.143 | 0.250 | 0.111 | 0.250 | 0.500 | 0.500 | 0.500 | 0.500 | 0.500 | **0.361** | **0.361** |
+| geometry | 0.180 | 0.381 | 0.430 | 0.777 | 0.735 | 0.839 | 0.577 | 0.633 | 0.718 | **0.585** | **0.585** |
+| semantic-template | 0.155 | 0.312 | 0.137 | 0.298 | 0.511 | 0.555 | 0.509 | 0.502 † | 0.531 | **0.390** | **0.376** |
+| semantic-masked | 0.154 | 0.311 | 0.149 | 0.321 | 0.521 | 0.637 | 0.521 | 0.569 † | 0.541 | **0.414** | **0.394** |
+| semantic-full | 0.321 † | 0.421 † | 0.274 † | 0.487 † | 0.550 | 0.575 | 0.514 | 0.546 † | 0.709 † | **0.488** | **0.546** |
+| finish | 0.995 † | 0.832 † | 0.276 | 0.849 † | 0.753 † | 0.546 | 0.557 † | 0.819 † | 0.998 † | **0.736** | **0.411** |
+| fused | 0.873 † | 0.679 † | 0.382 | 0.850 † | 0.741 † | 0.782 | 0.599 † | 0.760 † | 0.996 † | **0.740** | **0.582** |
+
+Stated labels: semantic-template: cutback; semantic-masked: cutback; semantic-full: technique, body_part, play_pattern, shot_type, cutback, header; finish: technique, body_part, shot_type, long_range, solo_run, cutback, header; fused: technique, body_part, shot_type, long_range, solo_run, cutback, header.
 
 Below random: none.
 
+## Context: what neighbours share besides the labels (share of 10 neighbours)
+
+Same team and same competition show whether a view groups goals by who and where they were scored rather than how (lower is better; `random` is chance). The last column takes open-play goals with an unusual technique (anything but Normal: volleys, half-volleys, chips, overhead kicks, diving headers, backheels) and asks how many of their neighbours used the same technique; finish and fused state the technique, so there it is partly given.
+
+| View | Same team | Same competition | Unusual technique, open play |
+|---|---|---|---|
+| random | 0.042 | 0.204 | 0.088 |
+| geometry | 0.050 | 0.217 | 0.119 |
+| semantic-template | 0.817 | 0.970 | 0.105 |
+| semantic-masked | 0.638 | 0.738 | 0.104 |
+| semantic-full | 0.612 | 0.700 | 0.377 |
+| finish | 0.052 | 0.216 | 0.999 |
+| fused | 0.054 | 0.215 | 0.969 |
+
 ## Cluster quality
 
-49 HDBSCAN clusters (fused view); noise share **0.305**.
+47 HDBSCAN clusters (fused view); noise share **0.038**.
 NMI is computed over clustered goals only (noise belongs to no cluster); read it with the noise share. The shuffled column permutes cluster labels (seeded), which gives the score of chance.
 
 | Label | NMI | NMI, shuffled clusters |
 |---|---|---|
-| `technique` | 0.044 | 0.014 |
-| `body_part` | 0.073 | 0.006 |
-| `play_pattern` | 0.336 | 0.014 |
-| `shot_type` | 0.253 | 0.006 |
-| `long_range` | 0.039 | 0.003 |
-| `team_move` | 0.137 | 0.003 |
-| `solo_run` | 0.009 | 0.003 |
-| `cutback` | 0.024 | 0.004 |
-| `header` | 0.072 | 0.002 |
+| `technique` | 0.394 | 0.009 |
+| `body_part` | 0.203 | 0.004 |
+| `play_pattern` | 0.196 | 0.010 |
+| `shot_type` | 0.225 | 0.004 |
+| `long_range` | 0.031 | 0.002 |
+| `team_move` | 0.042 | 0.002 |
+| `solo_run` | 0.008 | 0.002 |
+| `cutback` | 0.046 | 0.001 |
+| `header` | 0.211 | 0.002 |
 
 ## Search
 

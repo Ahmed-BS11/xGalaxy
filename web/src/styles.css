@@ -490,7 +490,12 @@ button:focus-visible {
 }
 
 .clip-tour {
-  flex: none;
+  /* Bottom left, above the legend: the side panel opens on the right and the
+     button must stay reachable to step to the next clip. */
+  position: absolute;
+  left: 16px;
+  bottom: 52px;
+  z-index: 4;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 999px;

@@ -90,9 +90,9 @@ export function App() {
           </span>
         </button>
         <SearchBar bundle={bundle} />
-        <ClipTour />
       </header>
       <FiltersPanel bundle={bundle} />
+      <ClipTour />
       <footer className="legend muted">
         Each star is a goal. Brighter = less likely (1 − xG). Hover to replay, click for details, drag to orbit.
         <span className="credit"> Data: StatsBomb open data.</span>

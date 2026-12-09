@@ -24,7 +24,7 @@ export const SETTINGS = {
     shardCacheSize: 8,
   },
   replay: {
-    /** Chain animation length; the spec calls for "about 2 s". */
+    /** Chain animation length: about 2 s, short enough for a hover preview. */
     durationMs: 2200,
     /** Share of the timeline spent drawing the chain; the rest fades in the freeze frame. */
     chainEnd: 0.82,

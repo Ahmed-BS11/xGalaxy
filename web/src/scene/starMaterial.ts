@@ -36,11 +36,14 @@ const vertexShader = /* glsl */ `
   uniform float uSwellDistance;
   uniform float uSwellDim;
   uniform vec2 uSwellDimPx;
+  uniform vec2 uDiscPx;
   uniform vec3 uFade;
   varying vec3 vColor;
   varying float vAlpha;
   varying float vHighlight;
   varying float vClip;
+  varying float vDisc;
+  varying float vSwell;
 
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -57,7 +60,11 @@ const vertexShader = /* glsl */ `
     // glow around it instead of washing out the view (and tight clusters flown
     // through stay separate balls rather than one white blob).
     float swell = 1.0 - uSwellDim * smoothstep(uSwellDimPx.x, uSwellDimPx.y, gl_PointSize / uPixelRatio);
-    vAlpha = (0.3 + 0.7 * max(aBrightness, aClip)) * lit * haze * swell;
+    vSwell = swell;
+    // 0 for a point-sized star, 1 for a star approached into a disc: the fragment
+    // shader then draws a crisp coloured core inside a short soft rim.
+    vDisc = smoothstep(uDiscPx.x, uDiscPx.y, gl_PointSize / uPixelRatio);
+    vAlpha = (0.3 + 0.7 * max(aBrightness, aClip)) * lit * haze;
     vColor = mix(mix(aColor, uClipTint, 0.75 * aClip), vec3(1.0), 0.25 * aBrightness + 0.5 * aHighlight);
     vHighlight = aHighlight;
     vClip = aClip;
@@ -70,17 +77,29 @@ const fragmentShader = /* glsl */ `
   varying float vAlpha;
   varying float vHighlight;
   varying float vClip;
+  varying float vDisc;
+  varying float vSwell;
   uniform vec3 uClipTint;
   uniform float uTime;
   uniform float uClipPulseHz;
+  uniform float uDiscCore;
+  uniform float uDiscRim;
 
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     if (d > 1.0) discard;
-    // A bright core with a soft gaussian glow that fades to nothing at the sprite's
-    // edge: a point when far, a glowing ball when the sprite is large.
-    float core = smoothstep(0.42, 0.0, d);
-    float halo = exp(-3.5 * d * d) * smoothstep(1.0, 0.7, d) * 0.55;
+    // Far: a bright core with a soft gaussian glow, so a few pixels read as a star.
+    float farCore = smoothstep(0.42, 0.0, d);
+    float farHalo = exp(-3.5 * d * d) * smoothstep(1.0, 0.7, d) * 0.55;
+    // Near: a solid core in the star's colour with an anti-aliased edge, inside a
+    // short soft rim, so an approached star is a clear ball, not a blur.
+    float aa = max(fwidth(d), 0.01) * 1.5;
+    float discCore = 1.0 - smoothstep(uDiscCore - aa, uDiscCore + aa, d);
+    float rim = 1.0 - smoothstep(uDiscCore, 1.0, d);
+    float discHalo = rim * rim * uDiscRim * (1.0 - discCore);
+    float core = mix(farCore, discCore * 0.9, vDisc);
+    float halo = mix(farHalo * vSwell, discHalo, vDisc);
+    core *= mix(vSwell, 1.0, vDisc);
     float ring = vHighlight * smoothstep(0.08, 0.0, abs(d - 0.82)) * 0.9;
     float clipRing = vClip * smoothstep(0.1, 0.0, abs(d - 0.58)) * 0.9;
     // A ring that grows from the core to the edge and fades out, once per pulse.
@@ -119,6 +138,9 @@ export function makeStarMaterial(pixelRatio: number): ShaderMaterial {
       uRefDistance: { value: SETTINGS.stars.sizeRefDistance },
       uSwellDistance: { value: SETTINGS.stars.swellDistance },
       uSwellDim: { value: SETTINGS.stars.swellDim },
+      uDiscPx: { value: new Vector2(SETTINGS.stars.discPx[0], SETTINGS.stars.discPx[1]) },
+      uDiscCore: { value: SETTINGS.stars.discCore },
+      uDiscRim: { value: SETTINGS.stars.discRim },
       uSwellDimPx: { value: new Vector2(SETTINGS.stars.swellDimPx[0], SETTINGS.stars.swellDimPx[1]) },
       uFade: { value: new Vector3(SETTINGS.stars.fadeNear, SETTINGS.stars.fadeFar, SETTINGS.stars.fadeMin) },
     },

@@ -52,12 +52,12 @@ export const SETTINGS = {
     /**
      * Constellations move toward the centre: each centroid c goes to c * factor and
      * its members keep their offsets, so shapes are unchanged while the gaps between
-     * constellations shrink (median centroid distance 3180 -> 1750 world units on
-     * the full data), and flying from one to the next takes about half as long.
+     * constellations shrink (factor 0.7: median centroid distance 3180 -> ~2220
+     * world units on the full data), so flying from one to the next is shorter.
      * Field stars move with the member stars around them, weighted by
      * 1 / distance^fieldPower, so they stay between their neighbours.
      */
-    clusterPull: { factor: 0.55, fieldPower: 3 },
+    clusterPull: { factor: 0.7, fieldPower: 3 },
   },
   stars: {
     /** Point size in pixels at distance sizeRefDistance for a size-1, brightness-1 star. */
@@ -77,6 +77,15 @@ export const SETTINGS = {
      */
     swellDim: 0.5,
     swellDimPx: [24, 160],
+    /**
+     * Sprites growing from discPx[0] to discPx[1] px change from a glow to a ball: a
+     * solid core of radius discCore (share of the sprite) in the star's own colour,
+     * crisp-edged, inside a short soft rim of strength discRim. Far stars keep the glow,
+     * which reads better at a few pixels.
+     */
+    discPx: [14, 48],
+    discCore: 0.42,
+    discRim: 0.4,
     /** Smallest point sprite (px), so far stars stay visible instead of vanishing. */
     minSizePx: 2,
     /** Largest point sprite (px at device pixel ratio 1): the disc a star becomes when flown right up to. */
@@ -193,7 +202,7 @@ export const SETTINGS = {
      * constellations near r = 95, so fitting all of them would leave the core a speck.
      */
     homeQuantile: 0.9,
-    homeMargin: 1.5,
+    homeMargin: 1.25,
     /**
      * Selecting a star flies toward it along the current line of sight and stops
      * focusDistance away; if the camera is already that close it moves in by

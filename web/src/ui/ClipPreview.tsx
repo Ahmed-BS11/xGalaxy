@@ -4,41 +4,56 @@
  * side panel shows it large, with sound and the player's controls, so it stays
  * on screen while the viewer pauses or goes full screen.
  *
- * Cards hold a ClipBox (the backdrop and loading ring); the iframe itself is
- * rendered by ClipStage and laid over the box (see clipStage.ts). The player is
- * then never re-parented, so the preview a viewer has been watching keeps
- * playing when the click opens the panel, instead of a new player loading there
- * (SETTINGS.hover.clip.handOff).
+ * Cards hold a ClipBox (the backdrop and loading ring); the iframes are
+ * rendered by ClipStage and laid over the box (see clipStage.ts). A new player
+ * spends 1-1.5 s on its page and scripts before it even asks for video, so on an
+ * idle moment after the sky is up ClipStage starts one warm player per slot kind
+ * (bare and muted for the hover card, with controls for the panel), and each
+ * goal is then switched into it. A goal opened before they are up gets a player
+ * created for it, as do all goals if warm-up is off.
  *
- * The iframe is the expensive part (a player page, scripts, video segments), so
- * a preview is created only after the pointer has rested on the star for
- * SETTINGS.hover.clipDelayMs; sweeping across the sky never spawns one. There is
- * a single hover box and a single panel box, so at most one preview is ever
- * live; it is torn down as soon as the hover ends or moves.
+ * Previews only start after the pointer has rested on the star for
+ * SETTINGS.hover.clipDelayMs; sweeping across the sky never loads a clip. There
+ * is a single hover box and a single panel box, so at most one preview plays.
+ * While a preview plays and the panel is closed, the warm panel player loads the
+ * same clip hidden and waits at its start, so the click that opens it plays at once.
  *
- * The player page takes seconds to load and seek, showing black, its own
- * spinner or a frame from before the goal meanwhile. The iframe therefore stays
- * transparent over the backdrop (the panel shows the video's poster, the hover
- * card its running replay) until the player reports it is playing at the clip
- * start, then fades in; a small ring marks the wait.
+ * Until the player plays the goal it shows black, its spinner or a frame from
+ * before the seek, so it stays transparent over the backdrop (the panel shows
+ * the video's poster, the hover card its running replay) and fades in when it
+ * reports playing at the clip start; a small ring marks the wait.
  *
  * A clip whose owner blocks display on other sites reports a player error
  * instead of playing; it is then marked blocked and the cards fall back to the
  * replay rather than show the player's error screen.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { Highlight } from "../bundle/types";
 import { SETTINGS } from "../settings";
-import { markClipBlocked } from "../state/clips";
-import { claimSlot, releaseSlot, setClipLive, type SlotKind, stableOrder, stagePlayers, type StagedPlayer, useClipStage } from "./clipStage";
+import { markClipBlocked, useClips } from "../state/clips";
+import {
+  claimSlot,
+  releaseSlot,
+  setClipLive,
+  setWarmReady,
+  type SlotKind,
+  stableOrder,
+  stagePlayers,
+  type StagedPlayer,
+  useClipStage,
+  warmPanelTarget,
+} from "./clipStage";
 import {
   clipEnd,
   clipOnScreen,
   EMBED_ORIGIN,
   EMBED_WARM_HOSTS,
   LISTENING,
+  loadClipCommand,
   loopAction,
   mergePlayerInfo,
+  onClip,
+  PLAYER_PLAYING,
   parsePlayerMessage,
   playerCommand,
   playerError,
@@ -46,6 +61,7 @@ import {
   soundRefused,
   youtubeClipUrl,
   youtubeThumbnailUrl,
+  youtubeWarmUrl,
 } from "./youtube";
 
 let warmedAt = Number.NEGATIVE_INFINITY;
@@ -137,33 +153,22 @@ function clippingAncestors(el: HTMLElement): HTMLElement[] {
 }
 
 /**
- * One player, laid over its slot's box every frame (the box moves with card
- * animations and panel scrolling), clipped to what of the box is visible. Its
- * DOM node never moves, so changing slot does not reload it.
+ * Lay `wrapRef` over `el` every frame (the box moves with card animations and
+ * panel scrolling), clipped to what of the box is visible. Without a box the
+ * player waits in a panel-sized spot at the right edge, transparent: an
+ * off-screen or zero-size frame would be throttled, and a tiny one would pick a
+ * low video quality and rebuffer when shown.
  */
-function StagePlayer({ row, highlight, kind, el, controls }: StagedPlayer) {
-  const frameRef = useRef<HTMLIFrameElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const live = useClipStage((s) => s.live.has(row));
-  const [ready, setReady] = useState(false);
-  // When the page last unmuted this player (-Infinity: not since the last check).
-  const unmutedAt = useRef(Number.NEGATIVE_INFINITY);
-  const { fallbackS, loopMarginS, handshakeMs, revealTimeoutMs, soundCheckMs } = SETTINGS.hover.clip;
-  const start = highlight.start_s;
-  const end = clipEnd(highlight, fallbackS);
-  // Fixed for the player's lifetime: a new src would reload it.
-  const [src] = useState(() => youtubeClipUrl(highlight, fallbackS, window.location.origin, controls));
-
-  useEffect(() => () => setClipLive(row, false), [row]);
-
+function useLayOver(wrapRef: RefObject<HTMLDivElement | null>, el: HTMLElement | null): void {
   useLayoutEffect(() => {
     const wrap = wrapRef.current!;
-    const clippers = clippingAncestors(el);
-    const radius = getComputedStyle(el).borderTopLeftRadius;
+    const clippers = el ? clippingAncestors(el) : [];
+    const radius = el ? getComputedStyle(el).borderTopLeftRadius : "0px";
     let last = "";
     let raf = 0;
     const place = () => {
-      const r = el.getBoundingClientRect();
+      const { width: w, height: h } = SETTINGS.hover.clip.warm.parkSizePx;
+      const r = el ? el.getBoundingClientRect() : new DOMRect(window.innerWidth - w, 0, w, h);
       let { top, left, right, bottom } = r;
       for (const c of clippers) {
         const cr = c.getBoundingClientRect();
@@ -185,7 +190,33 @@ function StagePlayer({ row, highlight, kind, el, controls }: StagedPlayer) {
     };
     place();
     return () => cancelAnimationFrame(raf);
-  }, [el]);
+  }, [wrapRef, el]);
+}
+
+/** Whether the panel may play sound: only after a click (a deep link at page load stays muted). */
+function soundAllowed(): boolean {
+  return navigator.userActivation?.hasBeenActive ?? true;
+}
+
+/**
+ * A player created for one goal, when its slot's warm player is not ready (or
+ * warm-up is off). Loads trimmed to the clip and autoplays muted.
+ */
+function StagePlayer({ row, highlight, kind, el, controls }: StagedPlayer) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const live = useClipStage((s) => s.live.has(row));
+  const [ready, setReady] = useState(false);
+  // When the page last unmuted this player (-Infinity: not since the last check).
+  const unmutedAt = useRef(Number.NEGATIVE_INFINITY);
+  const { fallbackS, loopMarginS, handshakeMs, revealTimeoutMs, soundCheckMs } = SETTINGS.hover.clip;
+  const start = highlight.start_s;
+  const end = clipEnd(highlight, fallbackS);
+  // Fixed for the player's lifetime: a new src would reload it.
+  const [src] = useState(() => youtubeClipUrl(highlight, fallbackS, window.location.origin, controls));
+
+  useEffect(() => () => setClipLive(row, false), [row]);
+  useLayOver(wrapRef, el);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -211,8 +242,9 @@ function StagePlayer({ row, highlight, kind, el, controls }: StagedPlayer) {
       if (!info) return;
       if (!heard) setReady(true);
       heard = true;
+      const before = known;
       known = mergePlayerInfo(known, info);
-      if (soundRefused(info, performance.now() - unmutedAt.current, soundCheckMs)) {
+      if (soundRefused(before, info, performance.now() - unmutedAt.current, soundCheckMs)) {
         unmutedAt.current = Number.NEGATIVE_INFINITY;
         post(playerCommand("mute"));
         post(playerCommand("playVideo"));
@@ -231,15 +263,12 @@ function StagePlayer({ row, highlight, kind, el, controls }: StagedPlayer) {
     };
   }, [row, start, end, loopMarginS, handshakeMs, soundCheckMs]);
 
-  // Sound follows the slot: the panel plays it, the hover preview never does. The
-  // click that opened the panel lets the player (allow="autoplay") keep playing
-  // unmuted; without one (a deep link at page load) unmuting would pause it, so
-  // it is not tried, and a browser that pauses it anyway gets it back muted.
+  // The click that opened the panel lets the player (allow="autoplay") play with
+  // sound; a browser that pauses it anyway gets it back muted.
   useEffect(() => {
-    if (!ready) return;
-    const sound = kind === "panel" && (navigator.userActivation?.hasBeenActive ?? true);
-    unmutedAt.current = sound ? performance.now() : Number.NEGATIVE_INFINITY;
-    frameRef.current?.contentWindow?.postMessage(playerCommand(sound ? "unMute" : "mute"), EMBED_ORIGIN);
+    if (!ready || kind !== "panel" || !soundAllowed()) return;
+    unmutedAt.current = performance.now();
+    frameRef.current?.contentWindow?.postMessage(playerCommand("unMute"), EMBED_ORIGIN);
   }, [kind, ready]);
 
   // A panel player that never starts on its own (autoplay refused, API messages
@@ -259,7 +288,7 @@ function StagePlayer({ row, highlight, kind, el, controls }: StagedPlayer) {
         src={src}
         title={panel ? "Goal clip" : "Goal clip preview"}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-        allowFullScreen
+        allowFullScreen={panel}
         referrerPolicy="strict-origin-when-cross-origin"
         tabIndex={panel ? 0 : -1}
         data-testid={panel ? "clip-player" : "clip-preview"}
@@ -268,19 +297,223 @@ function StagePlayer({ row, highlight, kind, el, controls }: StagedPlayer) {
   );
 }
 
+/** The clip a warm player holds: the goal, whether it is on screen, and how far it got. */
+interface Loaded {
+  highlight: Highlight;
+  show: boolean;
+  /** Its updates describe this clip (not the previous one) since the switch. */
+  synced: boolean;
+  /** Loaded hidden and paused at its start, ready to play. */
+  primed: boolean;
+}
+
 /**
- * Every clip player on the page (at most a panel player and a hover preview),
- * each laid over its slot's box. Rendered once, after the cards.
+ * A player started once, on an idle moment, that takes each goal of its slot
+ * kind by switching videos (see youtubeWarmUrl). Between goals it is paused and
+ * parked, transparent. A player error marks that clip blocked and restarts the
+ * player, so the next goal finds it working.
+ */
+function WarmPlayer({ kind, warmVideo }: { kind: SlotKind; warmVideo: string }) {
+  const [generation, setGeneration] = useState(0);
+  return <WarmFrame key={generation} kind={kind} warmVideo={warmVideo} onBroken={() => setGeneration((g) => g + 1)} />;
+}
+
+function WarmFrame({ kind, warmVideo, onBroken }: { kind: SlotKind; warmVideo: string; onBroken: () => void }) {
+  const panel = kind === "panel";
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const slot = useClipStage((s) => (s.slots[kind]?.viaWarm ? s.slots[kind] : null));
+  // Two selectors with stable results (a highlight, a boolean), so the store does not re-render on every read.
+  const targetOf = (s: ReturnType<typeof useClipStage.getState>) =>
+    panel ? warmPanelTarget(s.slots, SETTINGS.hover.clip.warm.prebuffer) : s.slots.hover?.viaWarm ? { highlight: s.slots.hover.highlight, show: true } : null;
+  const targetClip = useClipStage((s) => targetOf(s)?.highlight ?? null);
+  const show = useClipStage((s) => targetOf(s)?.show ?? false);
+  const live = useClipStage((s) => (slot ? s.live.has(slot.row) : false));
+  const loaded = useRef<Loaded | null>(null);
+  const known = useRef<PlayerInfo>({});
+  const unmutedAt = useRef(Number.NEGATIVE_INFINITY);
+  const brokenRef = useRef(onBroken);
+  brokenRef.current = onBroken;
+  const { fallbackS, loopMarginS, handshakeMs, revealTimeoutMs, soundCheckMs } = SETTINGS.hover.clip;
+  const [src] = useState(() => youtubeWarmUrl(warmVideo, window.location.origin, panel));
+
+  useLayOver(wrapRef, slot?.el ?? null);
+
+  useEffect(() => {
+    const frame = frameRef.current!;
+    let heard = false;
+    const post = (msg: string) => frame.contentWindow?.postMessage(msg, EMBED_ORIGIN);
+    const handshake = setInterval(() => {
+      if (heard) clearInterval(handshake);
+      else post(LISTENING);
+    }, handshakeMs);
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== frame.contentWindow || e.origin !== EMBED_ORIGIN) return;
+      const code = playerError(e.data);
+      if (code !== null) {
+        if (loaded.current) markClipBlocked(loaded.current.highlight.row);
+        brokenRef.current();
+        return;
+      }
+      const info = parsePlayerMessage(e.data);
+      if (!info) return;
+      if (!heard) {
+        heard = true;
+        setReady(true);
+        setWarmReady(kind, true);
+      }
+      const before = known.current;
+      known.current = mergePlayerInfo(known.current, info);
+      const clip = loaded.current;
+      if (!clip) return;
+      const h = clip.highlight;
+      if (!clip.synced) {
+        if (!onClip(known.current, h, fallbackS)) return;
+        clip.synced = true;
+      }
+      if (!clip.show) {
+        // Loaded ahead of a click: stop on the goal's first frames and keep them buffered.
+        if (!clip.primed && known.current.playerState === PLAYER_PLAYING) {
+          clip.primed = true;
+          post(playerCommand("pauseVideo"));
+        }
+        return;
+      }
+      if (soundRefused(before, info, performance.now() - unmutedAt.current, soundCheckMs)) {
+        unmutedAt.current = Number.NEGATIVE_INFINITY;
+        post(playerCommand("mute"));
+        post(playerCommand("playVideo"));
+        return;
+      }
+      if (clipOnScreen(known.current, h.start_s)) setClipLive(h.row, true);
+      if (loopAction(info, h.start_s, clipEnd(h, fallbackS), loopMarginS) === "seek") {
+        post(playerCommand("seekTo", [h.start_s, true]));
+        post(playerCommand("playVideo"));
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => {
+      clearInterval(handshake);
+      window.removeEventListener("message", onMessage);
+      setWarmReady(kind, false);
+    };
+  }, [kind, fallbackS, loopMarginS, handshakeMs, soundCheckMs]);
+
+  // Switch to the target clip, or pause between goals.
+  useEffect(() => {
+    if (!ready) return;
+    const post = (msg: string) => frameRef.current?.contentWindow?.postMessage(msg, EMBED_ORIGIN);
+    const prev = loaded.current;
+    if (prev?.show && (!targetClip || prev.highlight.row !== targetClip.row || !show)) setClipLive(prev.highlight.row, false);
+    if (!targetClip) {
+      if (prev) prev.show = false;
+      post(playerCommand("pauseVideo"));
+      post(playerCommand("mute"));
+      return;
+    }
+    const same = prev !== null && prev.highlight.youtube_id === targetClip.youtube_id && prev.highlight.start_s === targetClip.start_s;
+    if (same) {
+      // Already loaded (ahead of the click, or shown before): play it from the goal.
+      // The seek also wakes a paused player sooner than playVideo alone (measured).
+      if (show && prev.synced) post(playerCommand("seekTo", [targetClip.start_s, true]));
+      prev.show = show;
+      prev.highlight = targetClip;
+      if (show) post(playerCommand("playVideo"));
+      else if (prev.primed) post(playerCommand("pauseVideo"));
+    } else {
+      loaded.current = { highlight: targetClip, show, synced: false, primed: false };
+      known.current = {};
+      post(loadClipCommand(targetClip, fallbackS));
+    }
+    const sound = panel && show && soundAllowed();
+    unmutedAt.current = sound ? performance.now() : Number.NEGATIVE_INFINITY;
+    post(playerCommand(sound ? "unMute" : "mute"));
+  }, [ready, targetClip, show, panel, fallbackS]);
+
+  // As for a player created per goal: show the panel anyway if it never starts.
+  const shownRow = panel && slot ? slot.row : null;
+  useEffect(() => {
+    if (shownRow === null) return;
+    const reveal = setTimeout(() => setClipLive(shownRow, true), revealTimeoutMs);
+    return () => clearTimeout(reveal);
+  }, [shownRow, revealTimeoutMs]);
+
+  const shown = slot !== null;
+  return (
+    <div
+      ref={wrapRef}
+      className={`clip-stage-player is-${kind}${shown && live ? " is-live" : ""}`}
+      data-slot={shown ? kind : undefined}
+      data-warm={kind}
+      data-warm-ready={ready}
+      aria-hidden={!shown}
+    >
+      <iframe
+        ref={frameRef}
+        src={src}
+        title={panel ? "Goal clip" : "Goal clip preview"}
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen={panel}
+        referrerPolicy="strict-origin-when-cross-origin"
+        tabIndex={shown && panel ? 0 : -1}
+        data-testid={shown ? (panel ? "clip-player" : "clip-preview") : `clip-warm-${kind}`}
+      />
+    </div>
+  );
+}
+
+/**
+ * The video a warm player starts with: any curated clip, once highlights are
+ * in, the sky has been up for SETTINGS.hover.clip.warm.delayMs and the browser
+ * is idle. Null until then, and always with warm-up off.
+ */
+function useWarmVideo(): string | null {
+  const clips = useClips((s) => s.clips);
+  const first = clips && clips.size > 0 ? clips.values().next().value!.youtube_id : null;
+  const [video, setVideo] = useState<string | null>(null);
+  useEffect(() => {
+    // Tests may switch warm-up off before the page loads (window.__XGALAXY_WARM_PLAYERS__ = false).
+    const optedOut = (window as { __XGALAXY_WARM_PLAYERS__?: boolean }).__XGALAXY_WARM_PLAYERS__ === false;
+    if (!first || video || !SETTINGS.hover.clip.warm.enabled || optedOut) return;
+    let idle = 0;
+    const timer = setTimeout(() => {
+      const go = () => setVideo(first);
+      if (typeof requestIdleCallback === "function") idle = requestIdleCallback(go, { timeout: SETTINGS.hover.clip.warm.idleTimeoutMs });
+      else go();
+    }, SETTINGS.hover.clip.warm.delayMs);
+    return () => {
+      clearTimeout(timer);
+      if (idle && typeof cancelIdleCallback === "function") cancelIdleCallback(idle);
+    };
+  }, [first, video]);
+  return video;
+}
+
+/**
+ * Every clip player on the page: the two warm players once started, and a
+ * player per goal for any slot they do not serve, each laid over its slot's box.
+ * Rendered once, after the cards.
  */
 export function ClipStage() {
   const slots = useClipStage((s) => s.slots);
   const seen = useRef(new Map<string, number>());
-  const players = stableOrder(stagePlayers(slots, SETTINGS.hover.clip.handOff), seen.current);
+  const players = stableOrder(stagePlayers(slots), seen.current);
+  const warmVideo = useWarmVideo();
   return (
     <div className="clip-stage">
-      {players.map((p) => (
-        <StagePlayer key={p.id} {...p} />
-      ))}
+      {/* Separate parents: per-goal players come and go without moving the warm ones. */}
+      <div className="clip-stage-own">
+        {players.map((p) => (
+          <StagePlayer key={p.id} {...p} />
+        ))}
+      </div>
+      {warmVideo ? (
+        <div className="clip-stage-warm">
+          <WarmPlayer kind="panel" warmVideo={warmVideo} />
+          <WarmPlayer kind="hover" warmVideo={warmVideo} />
+        </div>
+      ) : null}
     </div>
   );
 }

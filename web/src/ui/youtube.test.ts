@@ -12,6 +12,9 @@ import {
   parsePlayerMessage,
   PLAYER_ENDED,
   playerCommand,
+  loadClipCommand,
+  onClip,
+  youtubeWarmUrl,
   PLAYER_PAUSED,
   soundRefused,
   youtubeClipUrl,
@@ -55,6 +58,32 @@ describe("youtube URLs", () => {
       enablejsapi: "1",
       origin: "http://localhost:5175",
     });
+  });
+
+  it("starts a warm player with its controls choice, muted, without fetching video or trimming", () => {
+    const url = new URL(youtubeWarmUrl("abc_DEF-123", "http://localhost:5175", true));
+    expect(url.origin + url.pathname).toBe("https://www.youtube-nocookie.com/embed/abc_DEF-123");
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ autoplay: "0", mute: "1", controls: "1", enablejsapi: "1" });
+    expect(url.searchParams.has("start")).toBe(false);
+    expect(new URL(youtubeWarmUrl("x", "http://localhost:5175", false)).searchParams.get("controls")).toBe("0");
+  });
+
+  it("switches a warm player to a clip window", () => {
+    expect(JSON.parse(loadClipCommand(H, 12))).toMatchObject({
+      event: "command",
+      func: "loadVideoById",
+      args: [{ videoId: "abc_DEF-123", startSeconds: 30, endSeconds: 42 }],
+    });
+    expect(JSON.parse(loadClipCommand({ youtube_id: "x", start_s: 5 }, 8)).args[0].endSeconds).toBe(13);
+  });
+
+  it("trusts a warm player's updates only once they describe the new clip", () => {
+    expect(onClip({ videoId: "abc_DEF-123", currentTime: 30.2 }, H, 12)).toBe(true);
+    expect(onClip({ videoId: "abc_DEF-123", currentTime: 29.4 }, H, 12)).toBe(true);
+    // The previous video, or the same video still at the previous clip's time.
+    expect(onClip({ videoId: "other", currentTime: 30.2 }, H, 12)).toBe(false);
+    expect(onClip({ videoId: "abc_DEF-123", currentTime: 80 }, H, 12)).toBe(false);
+    expect(onClip({ videoId: "abc_DEF-123" }, H, 12)).toBe(false);
   });
 
   it("falls back to a fixed clip length without end_s", () => {
@@ -112,6 +141,11 @@ describe("clip loop", () => {
   it("parses player messages and ignores everything else", () => {
     expect(parsePlayerMessage('{"event":"infoDelivery","info":{"currentTime":31.2}}')).toEqual({ currentTime: 31.2 });
     expect(parsePlayerMessage('{"event":"onStateChange","info":0}')).toEqual({ playerState: 0 });
+    // A warm player reports which video it switched to.
+    expect(parsePlayerMessage('{"event":"infoDelivery","info":{"currentTime":3,"videoData":{"video_id":"v1"},"muted":true}}')).toEqual({
+      currentTime: 3,
+      videoId: "v1",
+    });
     expect(parsePlayerMessage('{"event":"onReady"}')).toBeNull();
     expect(parsePlayerMessage("not json")).toBeNull();
     expect(parsePlayerMessage({ event: "infoDelivery" })).toBeNull();
@@ -123,12 +157,16 @@ describe("clip loop", () => {
   });
 
   it("takes a pause right after unmuting as the browser refusing sound", () => {
-    expect(soundRefused({ playerState: PLAYER_PAUSED }, 300, 1500)).toBe(true);
+    const playing = { playerState: PLAYER_PLAYING };
+    const paused = { playerState: PLAYER_PAUSED };
+    expect(soundRefused(playing, paused, 300, 1500)).toBe(true);
     // Later, or without an unmute, a pause is the viewer's.
-    expect(soundRefused({ playerState: PLAYER_PAUSED }, 2000, 1500)).toBe(false);
-    expect(soundRefused({ playerState: PLAYER_PAUSED }, Number.POSITIVE_INFINITY, 1500)).toBe(false);
-    expect(soundRefused({ playerState: PLAYER_PLAYING }, 300, 1500)).toBe(false);
-    expect(soundRefused({ currentTime: 31 }, 300, 1500)).toBe(false);
+    expect(soundRefused(playing, paused, 2000, 1500)).toBe(false);
+    expect(soundRefused(playing, paused, Number.POSITIVE_INFINITY, 1500)).toBe(false);
+    // A clip already waiting paused at its start that reports so again.
+    expect(soundRefused(paused, paused, 300, 1500)).toBe(false);
+    expect(soundRefused(playing, playing, 300, 1500)).toBe(false);
+    expect(soundRefused(playing, { currentTime: 31 }, 300, 1500)).toBe(false);
   });
 });
 

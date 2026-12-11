@@ -23,12 +23,8 @@ export function clipEnd(h: ClipFields, fallbackS: number): number {
 }
 
 /**
- * A muted, autoplaying, looping embed trimmed to the goal: bare in a hover
+ * A muted, autoplaying, looping embed trimmed to the goal: bare in the hover
  * preview, with the player's controls (sound, pause, full screen) in the side panel.
- *
- * When the hover preview is handed to the panel on click (SETTINGS.hover.clip.handOff),
- * the preview needs its controls from the start: the parameter cannot change
- * without reloading the player.
  *
  * Browsers only autoplay muted video, hence mute=1 (the panel unmutes it through
  * the API once the viewer has clicked). loop=1 alone does nothing for a single
@@ -54,6 +50,43 @@ export function youtubeClipUrl(h: ClipFields, fallbackS: number, origin?: string
   });
   if (origin) params.set("origin", origin);
   return `${EMBED}${id}?${params.toString()}`;
+}
+
+/**
+ * A player loaded ahead of need: its page and scripts start up on an idle
+ * moment, with any valid video but without fetching it (autoplay=0), and later
+ * clips are switched in with loadClipCommand, which skips the 1-1.5 s a new
+ * player spends on its page and scripts. No start, end or loop parameters: the
+ * clip window comes with each load, and the page loops it (see loopAction).
+ */
+export function youtubeWarmUrl(youtubeId: string, origin: string, controls: boolean): string {
+  const params = new URLSearchParams({
+    autoplay: "0",
+    mute: "1",
+    controls: controls ? "1" : "0",
+    playsinline: "1",
+    modestbranding: "1",
+    rel: "0",
+    disablekb: controls ? "0" : "1",
+    enablejsapi: "1",
+    origin,
+  });
+  return `${EMBED}${encodeURIComponent(youtubeId)}?${params.toString()}`;
+}
+
+/** Switch a warm player to a clip: it loads and plays from start_s, and stops at the clip end. */
+export function loadClipCommand(h: ClipFields, fallbackS: number): string {
+  return playerCommand("loadVideoById", [{ videoId: h.youtube_id, startSeconds: h.start_s, endSeconds: clipEnd(h, fallbackS) }]);
+}
+
+/**
+ * Whether a warm player's updates are about the clip it was just switched to:
+ * the same video, at a time inside the clip window. Until then its time and
+ * state may still describe the previous clip.
+ */
+export function onClip(info: PlayerInfo, h: ClipFields, fallbackS: number): boolean {
+  const t = info.currentTime;
+  return info.videoId === h.youtube_id && t !== undefined && t >= h.start_s - 1 && t <= clipEnd(h, fallbackS) + 1;
 }
 
 /**
@@ -83,6 +116,8 @@ export const PLAYER_PAUSED = 2;
 export interface PlayerInfo {
   currentTime?: number;
   playerState?: number;
+  /** The loaded video, from the update's videoData (a warm player switches videos). */
+  videoId?: string;
 }
 
 /**
@@ -108,6 +143,7 @@ export function mergePlayerInfo(known: PlayerInfo, update: PlayerInfo): PlayerIn
   return {
     currentTime: update.currentTime ?? known.currentTime,
     playerState: update.playerState ?? known.playerState,
+    videoId: update.videoId ?? known.videoId,
   };
 }
 
@@ -121,16 +157,22 @@ export function clipOnScreen(info: PlayerInfo, start: number): boolean {
 }
 
 /**
- * Whether the browser refused sound: a player that pauses right after the page
- * unmuted it was stopped by the autoplay policy (unmuting without a user
- * gesture the frame may use), not by the viewer, and should go on muted.
+ * Whether the browser refused sound: a player that goes from playing to paused
+ * right after the page unmuted it was stopped by the autoplay policy (unmuting
+ * without a user gesture the frame may use), not by the viewer, and should go on
+ * muted. A player that was already paused (a clip waiting at its start) and
+ * reports so again is not a refusal.
  */
-export function soundRefused(info: PlayerInfo, msSinceUnmute: number, windowMs: number): boolean {
-  return info.playerState === PLAYER_PAUSED && msSinceUnmute >= 0 && msSinceUnmute < windowMs;
+export function soundRefused(before: PlayerInfo, info: PlayerInfo, msSinceUnmute: number, windowMs: number): boolean {
+  return (
+    before.playerState === PLAYER_PLAYING && info.playerState === PLAYER_PAUSED && msSinceUnmute >= 0 && msSinceUnmute < windowMs
+  );
 }
 
 /** postMessage payloads understood by the embed's JS API (the protocol iframe_api.js speaks). */
-export function playerCommand(func: "seekTo" | "playVideo" | "mute" | "unMute", args: unknown[] = []): string {
+export function playerCommand(
+  func: "seekTo" | "playVideo" | "pauseVideo" | "mute" | "unMute" | "loadVideoById",
+  args: unknown[] = []): string {
   return JSON.stringify({ event: "command", func, args, id: 1, channel: "widget" });
 }
 
@@ -142,7 +184,12 @@ export function parsePlayerMessage(data: unknown): PlayerInfo | null {
   try {
     const msg = JSON.parse(data) as { event?: string; info?: unknown };
     if ((msg.event === "infoDelivery" || msg.event === "initialDelivery") && msg.info && typeof msg.info === "object") {
-      return msg.info as PlayerInfo;
+      const info = msg.info as { currentTime?: number; playerState?: number; videoData?: { video_id?: unknown } };
+      const out: PlayerInfo = {};
+      if (typeof info.currentTime === "number") out.currentTime = info.currentTime;
+      if (typeof info.playerState === "number") out.playerState = info.playerState;
+      if (typeof info.videoData?.video_id === "string" && info.videoData.video_id) out.videoId = info.videoData.video_id;
+      return out;
     }
     if (msg.event === "onStateChange" && typeof msg.info === "number") return { playerState: msg.info };
   } catch {

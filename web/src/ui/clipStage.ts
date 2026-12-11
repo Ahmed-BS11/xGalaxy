@@ -1,13 +1,14 @@
 /**
  * Where the clip players live: the slots that want one (the hover card's media
- * box, the side panel's video box) and which players exist for them.
+ * box, the side panel's video box) and which player serves each.
  *
  * The players themselves are rendered once, outside both cards, and laid over
- * their slot (see ClipStage). A click on a star whose preview is already playing
- * then moves that same player into the panel instead of discarding it and
- * loading a second one: re-parenting an iframe in the DOM reloads it, moving a
- * fixed-position box over a new rectangle does not. Kept free of React
- * components so the player bookkeeping is unit-tested on its own.
+ * their slot's box (see ClipStage): re-parenting an iframe reloads it, moving a
+ * fixed-position box over a new rectangle does not. That lets one warm player
+ * per slot kind, started on an idle moment, serve goal after goal by switching
+ * videos instead of loading a new player page each time. A slot claimed before
+ * its warm player is ready gets a player of its own, created for that goal.
+ * Kept free of React components so the bookkeeping is unit-tested on its own.
  */
 import { create } from "zustand";
 import type { Highlight } from "../bundle/types";
@@ -19,13 +20,15 @@ export interface ClipSlot {
   highlight: Highlight;
   /** The box the player is laid over. */
   el: HTMLElement;
+  /** Served by the slot kind's warm player (decided once, when the slot is claimed). */
+  viaWarm: boolean;
 }
 
 export interface StagedPlayer extends ClipSlot {
-  /** Identity of the player (its React key): the same id across a change of slot keeps the same iframe. */
+  /** Identity of the player (its React key). */
   id: string;
   kind: SlotKind;
-  /** Whether the player shows its controls; fixed for its lifetime, since changing it reloads the player. */
+  /** Whether the player shows its controls: only in the panel. */
   controls: boolean;
 }
 
@@ -33,17 +36,28 @@ interface StageState {
   slots: Readonly<Record<SlotKind, ClipSlot | null>>;
   /** Rows whose player shows the goal (or was revealed anyway): the slot drops its loading state. */
   live: ReadonlySet<number>;
+  /** Whether each kind's warm player has started up and can take a clip. */
+  warmReady: Readonly<Record<SlotKind, boolean>>;
 }
 
-export const useClipStage = create<StageState>()(() => ({ slots: { hover: null, panel: null }, live: new Set<number>() }));
+export const useClipStage = create<StageState>()(() => ({
+  slots: { hover: null, panel: null },
+  live: new Set<number>(),
+  warmReady: { hover: false, panel: false },
+}));
 
-export function claimSlot(kind: SlotKind, slot: ClipSlot): void {
-  useClipStage.setState((s) => ({ slots: { ...s.slots, [kind]: slot } }));
+/** Claim a slot for a clip; it goes to the warm player if that one is ready now. */
+export function claimSlot(kind: SlotKind, slot: Omit<ClipSlot, "viaWarm">): void {
+  useClipStage.setState((s) => ({ slots: { ...s.slots, [kind]: { ...slot, viaWarm: s.warmReady[kind] } } }));
 }
 
 /** Free a slot, unless another box has claimed it since (a remount claims before the old one releases). */
 export function releaseSlot(kind: SlotKind, el: HTMLElement): void {
   useClipStage.setState((s) => (s.slots[kind]?.el === el ? { slots: { ...s.slots, [kind]: null } } : s));
+}
+
+export function setWarmReady(kind: SlotKind, ready: boolean): void {
+  useClipStage.setState((s) => (s.warmReady[kind] === ready ? s : { warmReady: { ...s.warmReady, [kind]: ready } }));
 }
 
 export function setClipLive(row: number, live: boolean): void {
@@ -57,18 +71,14 @@ export function setClipLive(row: number, live: boolean): void {
 }
 
 /**
- * The players the slots call for: the panel's, and the hover card's unless it is
- * the same goal.
- *
- * With `handOff`, a player is identified by its row alone, so when the goal
- * previewed in the hover card is opened in the panel the same player changes
- * slot; it then needs its controls from the start, since the panel shows them.
- * Without it, each slot has its own player and only the panel's has controls.
+ * The players created for one goal: one per slot that its warm player does not
+ * serve, the panel's first, the hover card's unless it is the same goal.
  */
-export function stagePlayers(slots: Readonly<Record<SlotKind, ClipSlot | null>>, handOff: boolean): StagedPlayer[] {
+export function stagePlayers(slots: Readonly<Record<SlotKind, ClipSlot | null>>): StagedPlayer[] {
   const out: StagedPlayer[] = [];
-  const add = (s: ClipSlot, kind: SlotKind) =>
-    out.push({ ...s, kind, id: handOff ? String(s.row) : `${kind}:${s.row}`, controls: handOff || kind === "panel" });
+  const add = (s: ClipSlot, kind: SlotKind) => {
+    if (!s.viaWarm) out.push({ ...s, kind, id: `${kind}:${s.row}`, controls: kind === "panel" });
+  };
   if (slots.panel) add(slots.panel, "panel");
   if (slots.hover && slots.hover.row !== slots.panel?.row) add(slots.hover, "hover");
   return out;
@@ -85,4 +95,19 @@ export function stableOrder(players: readonly StagedPlayer[], seen: Map<string, 
   let next = Math.max(0, ...seen.values()) + 1;
   for (const p of players) if (!seen.has(p.id)) seen.set(p.id, next++);
   return [...players].sort((a, b) => seen.get(a.id)! - seen.get(b.id)!);
+}
+
+/**
+ * What the warm panel player should do: show the panel's clip when it serves
+ * the panel; else, with `prebuffer`, load the goal resting in the hover card
+ * (muted, hidden, paused at its start) so that a click on it plays at once;
+ * else nothing.
+ */
+export function warmPanelTarget(
+  slots: Readonly<Record<SlotKind, ClipSlot | null>>,
+  prebuffer: boolean,
+): { highlight: Highlight; show: boolean } | null {
+  if (slots.panel) return slots.panel.viaWarm ? { highlight: slots.panel.highlight, show: true } : null;
+  if (prebuffer && slots.hover) return { highlight: slots.hover.highlight, show: false };
+  return null;
 }

@@ -3,9 +3,8 @@
  * that plays once as soon as the goal's shard has loaded. Goals with a curated
  * clip lay a muted real-footage preview over the replay once the pointer rests,
  * unless that goal is already open in the side panel; if the player reports the
- * clip blocked, the replay stays. Clicking the star hands that same preview,
- * already loaded and at the goal, to the side panel. Resting on a clip star also
- * warms the connection to the player, for the preview and for the panel a click opens.
+ * clip blocked, the replay stays. Resting on a clip star also warms the
+ * connection to the player, for the preview and for the panel a click opens.
  */
 import { useEffect } from "react";
 import type { InitialBundle } from "../bundle/loader";

@@ -209,15 +209,28 @@ export const SETTINGS = {
        * and resumed. Unmute takes effect within a few player updates (~0.25 s).
        */
       soundCheckMs: 1500,
-      /**
-       * Clicking a star whose preview is playing moves that player into the side
-       * panel (unmuted) instead of loading a new one: the goal keeps playing at
-       * once rather than after the 2-3 s a new player needs. The panel shows the
-       * player's controls, which cannot be turned on without a reload, so previews
-       * then load with them too, and YouTube shows them for ~3 s whenever playback
-       * starts or loops, pointer or not. false: bare previews, new panel player.
-       */
-      handOff: true,
+      warm: {
+        /**
+         * Start one warm player per slot kind (hover card, panel) on an idle
+         * moment, and switch each goal into it: a new player spends 1-1.5 s on its
+         * page and scripts before it asks for video. false: a new player per goal.
+         */
+        enabled: true,
+        /** Wait (ms) after highlights load before warming, so the sky's first frames and shards come first. */
+        delayMs: 1500,
+        /** Longest wait (ms) for an idle moment after that delay. */
+        idleTimeoutMs: 3000,
+        /**
+         * While a preview plays and the panel is closed, the warm panel player
+         * loads the same clip hidden and pauses at its start, so a click plays
+         * sooner (median 0.6 s instead of 1.0 s). Costs a second copy of the
+         * clip's first seconds per preview rested on (~1.3 MB median; the paused
+         * player keeps buffering ahead).
+         */
+        prebuffer: true,
+        /** Size (px) of the spot a warm player waits in, transparent: about the panel's video box, so the quality picked fits. */
+        parkSizePx: { width: 444, height: 250 },
+      },
       /** Re-warm the embed hosts after this long (ms): browsers drop an unused preconnected socket after ~10 s. */
       warmTtlMs: 10_000,
     },

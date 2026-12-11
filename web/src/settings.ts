@@ -62,6 +62,19 @@ export const SETTINGS = {
     minSizePx: 2,
     /** Largest point sprite (px at device pixel ratio 1): a star flown right past stays a star, not a disc. */
     maxSizePx: 28,
+    /**
+     * Marked clip stars (see clipMarkMaxShare) never shrink below this sprite size
+     * (px), so they stay findable from anywhere, and their ring pulses outward this
+     * many times a second.
+     */
+    clipMinSizePx: 9,
+    clipPulseHz: 0.7,
+    /**
+     * Clip stars are marked only while at most this share of goals has a clip: past
+     * it the markers would cover most of the sky and hide the cluster colours, and
+     * the exception (no clip) is what is left to find.
+     */
+    clipMarkMaxShare: 0.25,
     /** Alpha multiplier of stars that fail the filters or the search. */
     dimAlpha: 0.1,
     /**
@@ -172,6 +185,55 @@ export const SETTINGS = {
   hover: {
     /** Delay before the hover card opens, so sweeping the mouse does not fetch every shard. */
     delayMs: 60,
+    /**
+     * Rest time before a goal's real clip is embedded: an iframe is a full player
+     * page, so a cursor sweeping across the sky must never create one.
+     */
+    clipDelayMs: 350,
+    clip: {
+      /** Clip length (s) when the curation gives no end_s. */
+      fallbackS: 12,
+      /** Seek back this long (s) before the end: player time updates arrive ~4 times a second. */
+      loopMarginS: 0.4,
+      /** Interval (ms) of the player-API handshake until the embed answers. */
+      handshakeMs: 250,
+      /**
+       * The panel player stays hidden behind its poster until it plays the goal;
+       * past this wait (ms) it is shown anyway, so a player that cannot autoplay
+       * can still be started from its own controls.
+       */
+      revealTimeoutMs: 8000,
+      /**
+       * A panel player that pauses within this long (ms) of being unmuted was
+       * stopped by the browser's autoplay policy, not by the viewer: it is muted
+       * and resumed. Unmute takes effect within a few player updates (~0.25 s).
+       */
+      soundCheckMs: 1500,
+      warm: {
+        /**
+         * Start one warm player per slot kind (hover card, panel) on an idle
+         * moment, and switch each goal into it: a new player spends 1-1.5 s on its
+         * page and scripts before it asks for video. false: a new player per goal.
+         */
+        enabled: true,
+        /** Wait (ms) after highlights load before warming, so the sky's first frames and shards come first. */
+        delayMs: 1500,
+        /** Longest wait (ms) for an idle moment after that delay. */
+        idleTimeoutMs: 3000,
+        /**
+         * While a preview plays and the panel is closed, the warm panel player
+         * loads the same clip hidden and pauses at its start, so a click plays
+         * sooner (median 0.6 s instead of 1.0 s). Costs a second copy of the
+         * clip's first seconds per preview rested on (~1.3 MB median; the paused
+         * player keeps buffering ahead).
+         */
+        prebuffer: true,
+        /** Size (px) of the spot a warm player waits in, transparent: about the panel's video box, so the quality picked fits. */
+        parkSizePx: { width: 444, height: 250 },
+      },
+      /** Re-warm the embed hosts after this long (ms): browsers drop an unused preconnected socket after ~10 s. */
+      warmTtlMs: 10_000,
+    },
   },
   dev: {
     /** Upper bound of the `?stress=N` synthetic point count. */

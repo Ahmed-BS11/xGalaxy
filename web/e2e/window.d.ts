@@ -4,6 +4,7 @@ interface Window {
     ready: boolean;
     nGoals: number;
     starScreen(row: number): { x: number; y: number } | null;
+    clipStars(): number;
     neighborSegments(): number;
     fps(): number;
     rowOf(goalId: string): number;

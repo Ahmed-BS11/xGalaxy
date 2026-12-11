@@ -1,21 +1,38 @@
 /**
  * The small card that follows the pointer over a star, with a mini replay
- * that plays once as soon as the goal's shard has loaded.
+ * that plays once as soon as the goal's shard has loaded. Goals with a curated
+ * clip lay a muted real-footage preview over the replay once the pointer rests,
+ * unless that goal is already open in the side panel; if the player reports the
+ * clip blocked, the replay stays. Resting on a clip star also warms the
+ * connection to the player, for the preview and for the panel a click opens.
  */
+import { useEffect } from "react";
 import type { InitialBundle } from "../bundle/loader";
 import { Replay } from "../replay/Replay";
 import { SETTINGS } from "../settings";
+import { useClip, useClips } from "../state/clips";
 import { useApp } from "../state/store";
+import { ClipBox, useSettled, warmClipEmbed } from "./ClipPreview";
 import { formatMinute, formatXg, summarize } from "./format";
 import { useGoal } from "./useGoal";
 
-const CARD_W = 280;
-const CARD_H = 290;
+const CARD_W = 360;
+const CARD_H = 360;
 const OFFSET = 18;
 
 export function HoverCard({ bundle }: { bundle: InitialBundle }) {
   const hover = useApp((s) => s.hover);
   const { goal } = useGoal(hover?.row ?? null, SETTINGS.hover.delayMs);
+  const clip = useClip(hover?.row ?? null);
+  const blocked = useClips((s) => (clip ? s.blocked.has(clip.row) : false));
+  const selected = useApp((s) => s.selected);
+  // The selected goal already plays in the side panel; a second player would only cost bandwidth.
+  const playable = clip && !blocked && clip.row !== selected ? clip : null;
+  const showClip = useSettled(playable ? playable.row : null, SETTINGS.hover.clipDelayMs);
+  // Connect while the clip delay runs: the preview, or the panel after a click, then skips DNS and TLS.
+  useEffect(() => {
+    if (playable) warmClipEmbed(playable);
+  }, [playable]);
   if (!hover) return null;
   const c = summarize(bundle, hover.row);
   const vw = window.innerWidth;
@@ -33,12 +50,20 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
       </p>
       <p className="hover-meta muted">
         {c.competition} {c.season}
+        {playable ? <span className="clip-badge"> · ▶ clip</span> : null}
       </p>
-      {goal && goal.row === hover.row ? (
-        <Replay key={goal.goal_id} goal={goal} size="mini" />
-      ) : (
-        <div className="replay replay-mini replay-placeholder" aria-hidden="true" />
-      )}
+      <div className="hover-media">
+        {goal && goal.row === hover.row ? (
+          <Replay key={goal.goal_id} goal={goal} size="mini" />
+        ) : (
+          <div className="replay replay-mini replay-placeholder" aria-hidden="true" />
+        )}
+        {/* Over the replay, which stays as the backdrop while the player loads. */}
+        {playable && showClip && playable.row === hover.row ? (
+          <ClipBox key={playable.row} kind="hover" highlight={playable} />
+        ) : null}
+      </div>
+      {playable ? <p className="hover-hint muted">Click the star to keep watching, with sound.</p> : null}
       <dl className="hover-facts">
         <div>
           <dt>xG</dt>

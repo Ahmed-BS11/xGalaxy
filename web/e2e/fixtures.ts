@@ -10,10 +10,14 @@ const DIM = 768;
 /** localStorage flag of the flight controls overlay (src/ui/FlightHud.tsx). */
 export const HELP_SEEN_KEY = "xgalaxy.flightHelpSeen";
 
-export const test = base.extend<{ app: Page; firstVisit: boolean }>({
+export const test = base.extend<{ app: Page; firstVisit: boolean; warmPlayers: boolean }>({
   // Most tests start as a returning visitor, so the controls overlay is closed.
   firstVisit: [false, { option: true }],
-  app: async ({ page, firstVisit }, use) => {
+  // Warm clip players off unless a test needs them: with YouTube unreachable they
+  // never start, and two extra frames per page slow the timing-sensitive tests
+  // when many run in parallel on software WebGL.
+  warmPlayers: [false, { option: true }],
+  app: async ({ page, firstVisit, warmPlayers }, use) => {
     await page.route("**/*", (route) => {
       const url = new URL(route.request().url());
       return url.hostname === "localhost" ? route.continue() : route.abort();
@@ -25,6 +29,11 @@ export const test = base.extend<{ app: Page; firstVisit: boolean }>({
         embed: async () => v,
       };
     }, DIM);
+    if (!warmPlayers) {
+      await page.addInitScript(() => {
+        (window as unknown as { __XGALAXY_WARM_PLAYERS__: boolean }).__XGALAXY_WARM_PLAYERS__ = false;
+      });
+    }
     if (!firstVisit) {
       await page.addInitScript((key: string) => window.localStorage.setItem(key, "1"), HELP_SEEN_KEY);
     }

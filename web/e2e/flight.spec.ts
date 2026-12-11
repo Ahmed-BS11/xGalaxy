@@ -71,7 +71,8 @@ test.describe("first-person flight", () => {
     await waitForSky(page);
     const start = await pose(page);
     const box = (await page.getByTestId("galaxy").boundingBox())!;
-    await page.mouse.move(box.x + 20, box.y + box.height - 60);
+    // Open sky right of centre, clear of the overlays along the edges (the clips button sits bottom-left).
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.7);
     await page.mouse.wheel(0, -300);
     await expect.poll(async () => dist(await pose(page), start), { timeout: 4000 }).toBeGreaterThan(20);
     const ahead = await pose(page);

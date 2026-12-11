@@ -8,8 +8,11 @@ import { Galaxy } from "./scene/Galaxy";
 import { toWorld } from "./scene/world";
 import { FlightHud } from "./ui/FlightHud";
 import { StatsOverlay } from "./scene/DevStats";
+import { useLoadClips } from "./state/clips";
 import { formatLink, parseLink } from "./state/deepLink";
 import { useApp } from "./state/store";
+import { ClipStage } from "./ui/ClipPreview";
+import { ClipTour } from "./ui/ClipTour";
 import { FiltersPanel } from "./ui/Filters";
 import { HoverCard } from "./ui/HoverCard";
 import { SearchBar } from "./ui/SearchBar";
@@ -58,6 +61,8 @@ function useLinkSync(): void {
 export function App() {
   useBundle();
   useLinkSync();
+  // After the initial load, not part of it: marks stars with a clip once it arrives.
+  useLoadClips(useApp((s) => s.client));
   const bundle = useApp((s) => s.bundle);
   const error = useApp((s) => s.loadError);
   const home = useApp((s) => s.home);
@@ -91,6 +96,7 @@ export function App() {
         <SearchBar bundle={bundle} />
       </header>
       <FiltersPanel bundle={bundle} />
+      <ClipTour />
       <footer className="legend muted">
         Each star is a goal. Brighter = less likely (1 − xG). Fly with WASD, drag to look, hover to replay, click for details.
         <span className="credit"> Data: StatsBomb open data.</span>
@@ -98,6 +104,7 @@ export function App() {
       <FlightHud />
       <HoverCard bundle={bundle} />
       <SidePanel bundle={bundle} />
+      <ClipStage />
       {SHOW_STATS ? <StatsOverlay /> : null}
     </main>
   );

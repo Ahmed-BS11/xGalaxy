@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="A 3D star map of football goals: every star is a goal, placed by how it was built and scored." />
     <title>xGalaxy</title>
+    <!--
+      Clip goals embed a youtube-nocookie player and show its poster from i.ytimg.com.
+      Resolve those hosts early; the full connection is opened on intent (src/ui/ClipPreview.tsx,
+      warmClipEmbed), since an idle preconnected socket is dropped after ~10 s.
+    -->
+    <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
+    <link rel="dns-prefetch" href="https://i.ytimg.com" />
+    <link rel="dns-prefetch" href="https://www.google.com" />
   </head>
   <body>
     <div id="root"></div>

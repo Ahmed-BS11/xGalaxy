@@ -47,8 +47,9 @@ SYNTHETIC_DIMS = {
     "semantic_masked": 768,
     "semantic_template": 768,
 }
-# A real goal of the fixture (Luke Shaw, Euro 2020 final) with a placeholder video id.
-FIXTURE_HIGHLIGHT = "6605af47-8d44-4f52-9b8d-65598a9c0ef1,fixture-video-id,30\n"
+# A real goal of the fixture (Luke Shaw, Euro 2020 final) with a placeholder video id,
+# clipped to [30, 42) s so the site's trimmed hover preview is exercised.
+FIXTURE_HIGHLIGHT = "6605af47-8d44-4f52-9b8d-65598a9c0ef1,fixture-video-id,30,42\n"
 
 
 def fixture_config(root: Path, **extra: str) -> Config:
@@ -133,7 +134,7 @@ def prepare_fixture_data(root: Path, **extra: str) -> Config:
     goal_ids = build_fixture_gold(cfg)
     write_synthetic_views(cfg, goal_ids, SYNTHETIC_DIMS)
     write_synthetic_descriptions(cfg)
-    (root / "highlights.csv").write_text("goal_id,youtube_id,start_s\n" + FIXTURE_HIGHLIGHT)
+    (root / "highlights.csv").write_text("goal_id,youtube_id,start_s,end_s\n" + FIXTURE_HIGHLIGHT)
     return cfg
 
 

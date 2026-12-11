@@ -49,6 +49,15 @@ export const SETTINGS = {
      * unchanged.
      */
     scale: WORLD_SCALE,
+    /**
+     * Constellations move toward the centre: each centroid c goes to c * factor and
+     * its members keep their offsets, so shapes are unchanged while the gaps between
+     * constellations shrink (median centroid distance 3180 -> 1750 world units on
+     * the full data), and flying from one to the next takes about half as long.
+     * Field stars move with the member stars around them, weighted by
+     * 1 / distance^fieldPower, so they stay between their neighbours.
+     */
+    clusterPull: { factor: 0.55, fieldPower: 3 },
   },
   stars: {
     /** Point size in pixels at distance sizeRefDistance for a size-1, brightness-1 star. */

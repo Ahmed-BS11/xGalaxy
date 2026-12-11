@@ -63,12 +63,18 @@ export const SETTINGS = {
     /** Largest point sprite (px at device pixel ratio 1): a star flown right past stays a star, not a disc. */
     maxSizePx: 28,
     /**
-     * Goals with a curated clip are a few dozen among thousands: they never shrink
-     * below this sprite size (px), so they stay findable from anywhere, and their
-     * ring pulses outward this many times a second.
+     * Marked clip stars (see clipMarkMaxShare) never shrink below this sprite size
+     * (px), so they stay findable from anywhere, and their ring pulses outward this
+     * many times a second.
      */
     clipMinSizePx: 9,
     clipPulseHz: 0.7,
+    /**
+     * Clip stars are marked only while at most this share of goals has a clip: past
+     * it the markers would cover most of the sky and hide the cluster colours, and
+     * the exception (no clip) is what is left to find.
+     */
+    clipMarkMaxShare: 0.25,
     /** Alpha multiplier of stars that fail the filters or the search. */
     dimAlpha: 0.1,
     /**

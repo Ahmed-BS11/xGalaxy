@@ -104,7 +104,9 @@ export function StarPoints({ bundle }: { bundle: InitialBundle }) {
     const attr = geometry.getAttribute("aClip") as BufferAttribute;
     const arr = attr.array as Float32Array;
     arr.fill(0);
-    for (const row of clips.keys()) if (row < arr.length) arr[row] = 1;
+    if (clips.size <= SETTINGS.stars.clipMarkMaxShare * arr.length) {
+      for (const row of clips.keys()) if (row < arr.length) arr[row] = 1;
+    }
     attr.needsUpdate = true;
   }, [clips, geometry]);
 

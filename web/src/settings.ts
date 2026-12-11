@@ -113,16 +113,22 @@ export const SETTINGS = {
     maxSpeed: 15_000,
     cruiseStep: 1.25,
     /**
-     * One wheel notch pushes the camera along the view by this many seconds of cruise
-     * speed; the glide then carries it about cruise / glideRate further and stops.
+     * One wheel notch kicks the camera along the view at this many times the cruise
+     * speed; the glide then carries it cruise x wheelImpulse / glideRate (100 units at
+     * the default cruise) and stops: the same hop as before the glide was shortened,
+     * delivered in half the time.
      */
-    wheelImpulse: 1,
+    wheelImpulse: 2,
     /** Holding the left button this long (ms) without dragging thrusts forward; a shorter press is a click. */
     holdThrustMs: 180,
     /** Velocity response while thrusting (1/s): about 0.3 s to reach cruise. */
     accelRate: 3.2,
-    /** Velocity decay with no key held (1/s): a slower glide to a stop. */
-    glideRate: 1.6,
+    /**
+     * Velocity decay with no key held (1/s). Equal to accelRate: releasing W at cruise
+     * coasts cruise / glideRate = 50 units and falls under 5% speed in ~0.95 s, an
+     * ease-out rather than a dead stop, but not a drift that outlasts the key press.
+     */
+    glideRate: 3.2,
     /** Shift multiplies the speed by up to boostFactor, ramping in at boostRate (1/s). */
     boostFactor: 7,
     boostRate: 1.8,

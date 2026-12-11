@@ -52,16 +52,26 @@ export const SETTINGS = {
   },
   stars: {
     /** Point size in pixels at distance sizeRefDistance for a size-1, brightness-1 star. */
-    baseSizePx: 7,
+    baseSizePx: 8,
+    /** Distance (world units) at which a star is drawn baseSizePx wide; it grows as 1 / distance nearer. */
+    sizeRefDistance: 350,
     /**
-     * Distance (world units) at which a star is drawn baseSizePx wide; closer stars grow.
-     * Well under the ~90-unit neighbour spacing, so a near neighbour is a point, not a disc.
+     * Nearer than this (world units) a star grows as 1 / distance^2, so the star you
+     * approach swells into a large glowing disc while the rest of the sky stays
+     * points: within a cluster neighbours are only ~9 units apart, so growing every
+     * star that fast at mid range would merge clusters into blobs.
      */
-    sizeRefDistance: 300,
+    swellDistance: 200,
+    /**
+     * Sprites growing from swellDimPx[0] to swellDimPx[1] px lose up to swellDim of
+     * their alpha: a large disc stays a soft glow instead of saturating bloom.
+     */
+    swellDim: 0.5,
+    swellDimPx: [24, 160],
     /** Smallest point sprite (px), so far stars stay visible instead of vanishing. */
     minSizePx: 2,
-    /** Largest point sprite (px at device pixel ratio 1): a star flown right past stays a star, not a disc. */
-    maxSizePx: 28,
+    /** Largest point sprite (px at device pixel ratio 1): the disc a star becomes when flown right up to. */
+    maxSizePx: 200,
     /**
      * Marked clip stars (see clipMarkMaxShare) never shrink below this sprite size
      * (px), so they stay findable from anywhere, and their ring pulses outward this

@@ -4,9 +4,10 @@
  * Keys thrust in camera space (flight.ts holds the bindings and the math), the
  * velocity eases toward the thrust and glides to a stop when keys are released,
  * Shift ramps a boost in, + / - set the cruise speed, the wheel pushes the camera
- * along the view, and dragging (or the locked mouse) turns a smoothed view.
- * Holding the left button still flies forward (with Shift, boosted); moving the
- * mouse while holding then steers, while a quick drag only looks around and a
+ * along the view, and dragging (or the locked mouse) turns a smoothed view; a
+ * drag grabs the sky, so the stars follow the cursor. Holding the left button
+ * still flies forward (with Shift, boosted); moving the mouse while holding then
+ * steers like the locked mouse, while a quick drag only looks around and a
  * short press stays a click. Store camera requests (a clicked star, a result set,
  * home) become an eased fly-to that any steering input cancels. While the mouse
  * is locked, a centre reticle picks stars instead of the cursor.
@@ -24,6 +25,7 @@ import {
   BOOST_KEYS,
   KEY_THRUST,
   approach,
+  dragTurn,
   flyDurationMs,
   lookAtAngles,
   smoothLook,
@@ -257,7 +259,8 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
         el.setPointerCapture(e.pointerId);
         useApp.getState().setHover(null);
       }
-      if (pilot.dragging) turn(dx, dy);
+      // A look-around drag grabs the sky; once the held button is flying, moving the mouse steers.
+      if (pilot.dragging) turn(...dragTurn(dx, dy, flight.dragGrabsSky && !r.press?.thrusting));
     };
     const onPointerUp = (e: PointerEvent) => {
       r.pointers.delete(e.pointerId);

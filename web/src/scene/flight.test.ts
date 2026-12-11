@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_PITCH,
   approach,
+  dragTurn,
   flyDurationMs,
   forwardOf,
   lookAtAngles,
@@ -102,6 +103,14 @@ describe("mouse look", () => {
     const f = forwardOf(l);
     expect(f[0]).toBeGreaterThan(0);
     expect(f[1]).toBeGreaterThan(0);
+  });
+
+  it("grabs the sky on a drag: the view turns against the pointer, so the stars follow it", () => {
+    const l = turnLook({ yaw: 0, pitch: 0 }, ...dragTurn(100, -100, true), 0.002);
+    const f = forwardOf(l);
+    expect(f[0]).toBeLessThan(0);
+    expect(f[1]).toBeLessThan(0);
+    expect(dragTurn(7, -3, false)).toEqual([7, -3]);
   });
 
   it("clamps pitch short of the poles", () => {

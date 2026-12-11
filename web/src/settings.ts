@@ -168,6 +168,13 @@ export const SETTINGS = {
      */
     lookSensitivity: 0.0042,
     lookRate: 30,
+    /**
+     * A click-drag grabs the sky: the stars under the cursor follow it, as when
+     * dragging a map, which is what a pointer on a canvas leads people to expect.
+     * Mouse lock (L) and steering while holding the button to fly keep the
+     * first-person sign: there the mouse is the head, not a hand on the sky.
+     */
+    dragGrabsSky: true,
     /** Pointer travel (px) that turns a press into a drag-look instead of a click. */
     dragThresholdPx: 4,
     /** Two-finger pinch: world units moved per pixel of spread change, times the cruise ratio. */

@@ -94,6 +94,16 @@ export const SETTINGS = {
      * the exception (no clip) is what is left to find.
      */
     clipMarkMaxShare: 0.25,
+    /**
+     * Goals from these competitions are drawn size x larger and brightness brighter
+     * (capped at 1), stacking with the bundle's knockout and final sizes, so a World
+     * Cup final goal is the biggest star; about one star in ten on the full data.
+     */
+    marquee: {
+      competitions: ["FIFA World Cup", "Champions League", "UEFA Euro", "Copa America"],
+      size: 1.35,
+      brightness: 0.25,
+    },
     /** Alpha multiplier of stars that fail the filters or the search. */
     dimAlpha: 0.1,
     /**

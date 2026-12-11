@@ -1,28 +1,36 @@
 /**
- * The real-footage player: a muted, looping YouTube embed trimmed to the goal,
- * for goals with a curated clip. The hover card shows it bare as a preview; the
- * side panel shows it large with the player's controls, so it stays on screen
- * while the viewer unmutes, pauses or goes full screen.
+ * The real-footage player: a looping YouTube embed trimmed to the goal, for
+ * goals with a curated clip. The hover card shows it muted as a preview; the
+ * side panel shows it large, with sound and the player's controls, so it stays
+ * on screen while the viewer pauses or goes full screen.
+ *
+ * Cards hold a ClipBox (the backdrop and loading ring); the iframe itself is
+ * rendered by ClipStage and laid over the box (see clipStage.ts). The player is
+ * then never re-parented, so the preview a viewer has been watching keeps
+ * playing when the click opens the panel, instead of a new player loading there
+ * (SETTINGS.hover.clip.handOff).
  *
  * The iframe is the expensive part (a player page, scripts, video segments), so
- * it is created only after the pointer has rested on the star for
+ * a preview is created only after the pointer has rested on the star for
  * SETTINGS.hover.clipDelayMs; sweeping across the sky never spawns one. There is
- * a single hover card, and this component renders one iframe keyed by row, so at
- * most one preview is ever live; it is torn down as soon as the hover ends or moves.
+ * a single hover box and a single panel box, so at most one preview is ever
+ * live; it is torn down as soon as the hover ends or moves.
  *
  * The player page takes seconds to load and seek, showing black, its own
  * spinner or a frame from before the goal meanwhile. The iframe therefore stays
- * transparent over a backdrop (the panel shows the video's poster, the hover
+ * transparent over the backdrop (the panel shows the video's poster, the hover
  * card its running replay) until the player reports it is playing at the clip
  * start, then fades in; a small ring marks the wait.
  *
  * A clip whose owner blocks display on other sites reports a player error
- * instead of playing; `onBlocked` then lets the card fall back to the replay
- * rather than show the player's error screen.
+ * instead of playing; it is then marked blocked and the cards fall back to the
+ * replay rather than show the player's error screen.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Highlight } from "../bundle/types";
 import { SETTINGS } from "../settings";
+import { markClipBlocked } from "../state/clips";
+import { claimSlot, releaseSlot, setClipLive, type SlotKind, stableOrder, stagePlayers, type StagedPlayer, useClipStage } from "./clipStage";
 import {
   clipEnd,
   clipOnScreen,
@@ -35,6 +43,7 @@ import {
   playerCommand,
   playerError,
   type PlayerInfo,
+  soundRefused,
   youtubeClipUrl,
   youtubeThumbnailUrl,
 } from "./youtube";
@@ -86,30 +95,100 @@ export function useSettled(key: unknown, delayMs: number): boolean {
   return key !== null && key !== undefined && state.key === key && state.settled;
 }
 
-export function ClipPreview({
-  highlight,
-  onBlocked,
-  controls = false,
-  poster = false,
-}: {
-  highlight: Highlight;
-  onBlocked?: (code: number) => void;
-  controls?: boolean;
-  /** Show the video's poster under the player while it loads (else whatever is behind shows through). */
-  poster?: boolean;
-}) {
-  const ref = useRef<HTMLIFrameElement>(null);
-  const blockedRef = useRef(onBlocked);
-  blockedRef.current = onBlocked;
-  const [live, setLive] = useState(false);
+/** The box a card shows clip footage in: its backdrop and loading ring, with the player laid over it. */
+export function ClipBox({ kind, highlight, poster = false }: { kind: SlotKind; highlight: Highlight; poster?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const live = useClipStage((s) => s.live.has(highlight.row));
   const [posterFailed, setPosterFailed] = useState(false);
-  const { fallbackS, loopMarginS, handshakeMs, revealTimeoutMs } = SETTINGS.hover.clip;
+  // Layout effect: when a click opens the previewed goal, the hover card releases
+  // its box and the panel claims one in the same commit, so the player is handed
+  // over without a frame in which no slot wants it.
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    claimSlot(kind, { row: highlight.row, highlight, el });
+    return () => releaseSlot(kind, el);
+  }, [kind, highlight]);
+  return (
+    <div ref={ref} className={`clip-frame${live ? " is-live" : ""}`} data-testid="clip-frame" data-live={live}>
+      {poster && !posterFailed ? (
+        <img
+          className="clip-poster"
+          src={youtubeThumbnailUrl(highlight)}
+          alt=""
+          decoding="async"
+          referrerPolicy="strict-origin-when-cross-origin"
+          onError={() => setPosterFailed(true)}
+          data-testid="clip-poster"
+        />
+      ) : null}
+      {live ? null : <span className="clip-loading" role="status" aria-label="Loading clip" />}
+    </div>
+  );
+}
+
+/** The ancestors that clip `el` (overflow other than visible), e.g. the scrolling side panel. */
+function clippingAncestors(el: HTMLElement): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+    const cs = getComputedStyle(a);
+    if (cs.overflowX !== "visible" || cs.overflowY !== "visible") out.push(a);
+  }
+  return out;
+}
+
+/**
+ * One player, laid over its slot's box every frame (the box moves with card
+ * animations and panel scrolling), clipped to what of the box is visible. Its
+ * DOM node never moves, so changing slot does not reload it.
+ */
+function StagePlayer({ row, highlight, kind, el, controls }: StagedPlayer) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const live = useClipStage((s) => s.live.has(row));
+  const [ready, setReady] = useState(false);
+  // When the page last unmuted this player (-Infinity: not since the last check).
+  const unmutedAt = useRef(Number.NEGATIVE_INFINITY);
+  const { fallbackS, loopMarginS, handshakeMs, revealTimeoutMs, soundCheckMs } = SETTINGS.hover.clip;
   const start = highlight.start_s;
   const end = clipEnd(highlight, fallbackS);
-  const src = youtubeClipUrl(highlight, fallbackS, window.location.origin, controls);
+  // Fixed for the player's lifetime: a new src would reload it.
+  const [src] = useState(() => youtubeClipUrl(highlight, fallbackS, window.location.origin, controls));
+
+  useEffect(() => () => setClipLive(row, false), [row]);
+
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current!;
+    const clippers = clippingAncestors(el);
+    const radius = getComputedStyle(el).borderTopLeftRadius;
+    let last = "";
+    let raf = 0;
+    const place = () => {
+      const r = el.getBoundingClientRect();
+      let { top, left, right, bottom } = r;
+      for (const c of clippers) {
+        const cr = c.getBoundingClientRect();
+        top = Math.max(top, cr.top);
+        left = Math.max(left, cr.left);
+        right = Math.min(right, cr.right);
+        bottom = Math.min(bottom, cr.bottom);
+      }
+      const inset = [top - r.top, r.right - right, r.bottom - bottom, left - r.left].map((v) => `${Math.max(0, v)}px`).join(" ");
+      const key = `${r.left},${r.top},${r.width},${r.height},${inset}`;
+      if (key !== last) {
+        last = key;
+        wrap.style.transform = `translate(${r.left}px, ${r.top}px)`;
+        wrap.style.width = `${r.width}px`;
+        wrap.style.height = `${r.height}px`;
+        wrap.style.clipPath = `inset(${inset} round ${radius})`;
+      }
+      raf = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(raf);
+  }, [el]);
 
   useEffect(() => {
-    const frame = ref.current;
+    const frame = frameRef.current;
     if (!frame) return;
     let heard = false;
     let known: PlayerInfo = {};
@@ -125,56 +204,83 @@ export function ClipPreview({
       const code = playerError(e.data);
       if (code !== null) {
         heard = true;
-        blockedRef.current?.(code);
+        markClipBlocked(row);
         return;
       }
       const info = parsePlayerMessage(e.data);
       if (!info) return;
+      if (!heard) setReady(true);
       heard = true;
       known = mergePlayerInfo(known, info);
-      if (clipOnScreen(known, start)) setLive(true);
+      if (soundRefused(info, performance.now() - unmutedAt.current, soundCheckMs)) {
+        unmutedAt.current = Number.NEGATIVE_INFINITY;
+        post(playerCommand("mute"));
+        post(playerCommand("playVideo"));
+        return;
+      }
+      if (clipOnScreen(known, start)) setClipLive(row, true);
       if (loopAction(info, start, end, loopMarginS) === "seek") {
         post(playerCommand("seekTo", [start, true]));
         post(playerCommand("playVideo"));
       }
     };
     window.addEventListener("message", onMessage);
-    // A player that never starts on its own (autoplay refused, API messages lost)
-    // must still be reachable: with controls, show it anyway so it can be started
-    // by hand. The bare preview has nothing to offer then and stays hidden.
-    const reveal = controls ? setTimeout(() => setLive(true), revealTimeoutMs) : undefined;
     return () => {
       clearInterval(handshake);
-      clearTimeout(reveal);
       window.removeEventListener("message", onMessage);
     };
-  }, [src, start, end, loopMarginS, handshakeMs, controls, revealTimeoutMs]);
+  }, [row, start, end, loopMarginS, handshakeMs, soundCheckMs]);
 
+  // Sound follows the slot: the panel plays it, the hover preview never does. The
+  // click that opened the panel lets the player (allow="autoplay") keep playing
+  // unmuted; without one (a deep link at page load) unmuting would pause it, so
+  // it is not tried, and a browser that pauses it anyway gets it back muted.
+  useEffect(() => {
+    if (!ready) return;
+    const sound = kind === "panel" && (navigator.userActivation?.hasBeenActive ?? true);
+    unmutedAt.current = sound ? performance.now() : Number.NEGATIVE_INFINITY;
+    frameRef.current?.contentWindow?.postMessage(playerCommand(sound ? "unMute" : "mute"), EMBED_ORIGIN);
+  }, [kind, ready]);
+
+  // A panel player that never starts on its own (autoplay refused, API messages
+  // lost) must still be reachable: show it anyway so it can be started by hand.
+  // The bare preview has nothing to offer then and stays hidden.
+  useEffect(() => {
+    if (kind !== "panel") return;
+    const reveal = setTimeout(() => setClipLive(row, true), revealTimeoutMs);
+    return () => clearTimeout(reveal);
+  }, [kind, row, revealTimeoutMs]);
+
+  const panel = kind === "panel";
   return (
-    <div className={`clip-frame${live ? " is-live" : ""}`} data-testid="clip-frame" data-live={live}>
-      {poster && !posterFailed ? (
-        <img
-          className="clip-poster"
-          src={youtubeThumbnailUrl(highlight)}
-          alt=""
-          decoding="async"
-          referrerPolicy="strict-origin-when-cross-origin"
-          onError={() => setPosterFailed(true)}
-          data-testid="clip-poster"
-        />
-      ) : null}
-      {live ? null : <span className="clip-loading" role="status" aria-label="Loading clip" />}
+    <div ref={wrapRef} className={`clip-stage-player is-${kind}${live ? " is-live" : ""}`} data-slot={kind}>
       <iframe
-        ref={ref}
-        className={controls ? "clip-player" : "clip-preview"}
+        ref={frameRef}
         src={src}
-        title={controls ? "Goal clip" : "Goal clip preview"}
+        title={panel ? "Goal clip" : "Goal clip preview"}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-        allowFullScreen={controls}
+        allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
-        tabIndex={controls ? 0 : -1}
-        data-testid={controls ? "clip-player" : "clip-preview"}
+        tabIndex={panel ? 0 : -1}
+        data-testid={panel ? "clip-player" : "clip-preview"}
       />
+    </div>
+  );
+}
+
+/**
+ * Every clip player on the page (at most a panel player and a hover preview),
+ * each laid over its slot's box. Rendered once, after the cards.
+ */
+export function ClipStage() {
+  const slots = useClipStage((s) => s.slots);
+  const seen = useRef(new Map<string, number>());
+  const players = stableOrder(stagePlayers(slots, SETTINGS.hover.clip.handOff), seen.current);
+  return (
+    <div className="clip-stage">
+      {players.map((p) => (
+        <StagePlayer key={p.id} {...p} />
+      ))}
     </div>
   );
 }

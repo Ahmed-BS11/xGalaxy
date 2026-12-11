@@ -23,12 +23,17 @@ export function clipEnd(h: ClipFields, fallbackS: number): number {
 }
 
 /**
- * A muted, autoplaying, looping embed trimmed to the goal: bare in the hover
+ * A muted, autoplaying, looping embed trimmed to the goal: bare in a hover
  * preview, with the player's controls (sound, pause, full screen) in the side panel.
  *
- * Browsers only autoplay muted video, hence mute=1. loop=1 alone does nothing for
- * a single video: YouTube loops a *playlist*, so playlist must repeat the id. That
- * loop restarts from 0 rather than from start, so enablejsapi=1 lets the page seek
+ * When the hover preview is handed to the panel on click (SETTINGS.hover.clip.handOff),
+ * the preview needs its controls from the start: the parameter cannot change
+ * without reloading the player.
+ *
+ * Browsers only autoplay muted video, hence mute=1 (the panel unmutes it through
+ * the API once the viewer has clicked). loop=1 alone does nothing for a single
+ * video: YouTube loops a *playlist*, so playlist must repeat the id. That loop
+ * restarts from 0 rather than from start, so enablejsapi=1 lets the page seek
  * back to start itself (see loopAction); origin scopes the player's messages.
  */
 export function youtubeClipUrl(h: ClipFields, fallbackS: number, origin?: string, controls = false): string {
@@ -73,6 +78,7 @@ export const EMBED_WARM_HOSTS = ["https://www.youtube-nocookie.com", "https://i.
 /** Player state codes in the embed's infoDelivery and onStateChange messages. */
 export const PLAYER_ENDED = 0;
 export const PLAYER_PLAYING = 1;
+export const PLAYER_PAUSED = 2;
 
 export interface PlayerInfo {
   currentTime?: number;
@@ -114,8 +120,17 @@ export function clipOnScreen(info: PlayerInfo, start: number): boolean {
   return info.playerState === PLAYER_PLAYING && info.currentTime !== undefined && info.currentTime >= start;
 }
 
+/**
+ * Whether the browser refused sound: a player that pauses right after the page
+ * unmuted it was stopped by the autoplay policy (unmuting without a user
+ * gesture the frame may use), not by the viewer, and should go on muted.
+ */
+export function soundRefused(info: PlayerInfo, msSinceUnmute: number, windowMs: number): boolean {
+  return info.playerState === PLAYER_PAUSED && msSinceUnmute >= 0 && msSinceUnmute < windowMs;
+}
+
 /** postMessage payloads understood by the embed's JS API (the protocol iframe_api.js speaks). */
-export function playerCommand(func: "seekTo" | "playVideo", args: unknown[] = []): string {
+export function playerCommand(func: "seekTo" | "playVideo" | "mute" | "unMute", args: unknown[] = []): string {
   return JSON.stringify({ event: "command", func, args, id: 1, channel: "widget" });
 }
 

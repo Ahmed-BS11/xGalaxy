@@ -1,4 +1,16 @@
+import type { Locator } from "@playwright/test";
 import { expect, FIXTURE, starPosition, test, waitForSky } from "./fixtures";
+
+/** The player box `over` covers the clip box `box` (it is positioned over it every frame). */
+async function expectOver(over: Locator, box: Locator): Promise<void> {
+  await expect
+    .poll(async () => {
+      const [a, b] = [await over.boundingBox(), await box.boundingBox()];
+      if (!a || !b) return Number.POSITIVE_INFINITY;
+      return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
+    })
+    .toBeLessThan(1.5);
+}
 
 test.describe("star map on the fixture bundle", () => {
   test("hovering a star shows the card with a replay", async ({ app: page }) => {
@@ -98,13 +110,15 @@ test.describe("star map on the fixture bundle", () => {
     await waitForSky(page);
     await poster;
     const panel = page.getByTestId("side-panel");
-    const player = panel.getByTestId("clip-player");
+    // The player is laid over the panel's video box from outside the panel (moving an iframe reloads it).
+    const player = page.getByTestId("clip-player");
     await expect(player).toHaveAttribute("src", /\/embed\/fixture-video-id\?start=30&end=42&.*controls=1/);
     await expect(page.locator("iframe")).toHaveCount(1);
+    await expectOver(page.locator("[data-slot=panel]"), panel.getByTestId("clip-frame"));
     // The player never reports playing here, so it stays hidden behind the loading state.
     await expect(panel.getByTestId("clip-frame")).toHaveAttribute("data-live", "false");
     await expect(panel.getByRole("status", { name: "Loading clip" })).toBeVisible();
-    await expect(player).toHaveCSS("opacity", "0");
+    await expect(page.locator("[data-slot=panel]")).toHaveCSS("opacity", "0");
     await expect(panel.getByTestId("watch-on-youtube")).toHaveAttribute(
       "href",
       "https://www.youtube.com/watch?v=fixture-video-id&t=30s",
@@ -140,8 +154,9 @@ test.describe("star map on the fixture bundle", () => {
     const card = page.getByTestId("hover-card");
     await expect(card).toContainText("Luke Shaw");
     await expect(card).toContainText("clip");
-    const frame = card.getByTestId("clip-preview");
+    const frame = page.getByTestId("clip-preview");
     await expect(frame).toHaveCount(1);
+    await expectOver(page.locator("[data-slot=hover]"), card.getByTestId("clip-frame"));
     const at = await page.evaluate(() => (window as unknown as { __clipAt?: number }).__clipAt!);
     expect(at - t0).toBeGreaterThanOrEqual(300);
     const src = new URL((await frame.getAttribute("src"))!);
@@ -153,7 +168,8 @@ test.describe("star map on the fixture bundle", () => {
       mute: "1",
       loop: "1",
       playlist: "fixture-video-id",
-      controls: "0",
+      // With controls from the start: a click hands this same player to the panel.
+      controls: "1",
     });
     await expect(page.locator("iframe")).toHaveCount(1);
     // Leaving the star removes the player.
@@ -164,9 +180,44 @@ test.describe("star map on the fixture bundle", () => {
     await page.evaluate(() => delete (window as unknown as { __clipAt?: number }).__clipAt);
     const t1 = await page.evaluate(() => performance.now());
     await page.mouse.move(p.x, p.y, { steps: 2 });
-    await expect(card.getByTestId("clip-preview")).toHaveCount(1);
+    await expect(page.getByTestId("clip-preview")).toHaveCount(1);
     const again = await page.evaluate(() => (window as unknown as { __clipAt?: number }).__clipAt!);
     expect(again - t1).toBeGreaterThanOrEqual(300);
+  });
+
+  test("clicking a star whose preview is playing hands that player to the panel", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    await expect.poll(() => page.evaluate(() => window.__xgalaxy!.clipStars())).toBe(1);
+    const p = await starPosition(page, FIXTURE.highlightRow);
+    // Whole pixels: a click event reports integer coordinates, a pointer move fractional ones.
+    const x = Math.round(p.x);
+    const y = Math.round(p.y);
+    await page.mouse.move(x - 30, y - 30);
+    await page.mouse.move(x, y, { steps: 2 });
+    const preview = page.getByTestId("clip-preview");
+    await expect(preview).toHaveCount(1);
+    const src = await preview.getAttribute("src");
+    // Tag the element: the panel must show this very iframe, not a new one with the same src.
+    await preview.evaluate((f) => (f.dataset.mark = "preview"));
+    await page.mouse.click(x, y);
+    const panel = page.getByTestId("side-panel");
+    await expect(panel.getByRole("heading", { level: 2 })).toHaveText("Luke Shaw");
+    const player = page.getByTestId("clip-player");
+    await expect(player).toHaveAttribute("data-mark", "preview");
+    await expect(player).toHaveAttribute("src", src!);
+    await expect(page.locator("iframe")).toHaveCount(1);
+    await expectOver(page.locator("[data-slot=panel]"), panel.getByTestId("clip-frame"));
+    // The card no longer offers a second player for the goal open in the panel.
+    await expect(page.locator("[data-slot=hover]")).toHaveCount(0);
+    // Replay and back: the clip is a new player, as before.
+    await panel.getByTestId("media-replay").click();
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await panel.getByTestId("media-video").click();
+    await expect(player).toHaveCount(1);
+    await expect(player).not.toHaveAttribute("data-mark", "preview");
+    await panel.getByTestId("close-panel").click();
+    await expect(page.locator("iframe")).toHaveCount(0);
   });
 
   test("a star without a clip keeps the replay and embeds nothing", async ({ app: page }) => {

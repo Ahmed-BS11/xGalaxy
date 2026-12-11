@@ -3,16 +3,17 @@
  * that plays once as soon as the goal's shard has loaded. Goals with a curated
  * clip lay a muted real-footage preview over the replay once the pointer rests,
  * unless that goal is already open in the side panel; if the player reports the
- * clip blocked, the replay stays. Resting on a clip star also warms the
- * connection to the player, for the preview and for the panel a click opens.
+ * clip blocked, the replay stays. Clicking the star hands that same preview,
+ * already loaded and at the goal, to the side panel. Resting on a clip star also
+ * warms the connection to the player, for the preview and for the panel a click opens.
  */
 import { useEffect } from "react";
 import type { InitialBundle } from "../bundle/loader";
 import { Replay } from "../replay/Replay";
 import { SETTINGS } from "../settings";
-import { markClipBlocked, useClip, useClips } from "../state/clips";
+import { useClip, useClips } from "../state/clips";
 import { useApp } from "../state/store";
-import { ClipPreview, useSettled, warmClipEmbed } from "./ClipPreview";
+import { ClipBox, useSettled, warmClipEmbed } from "./ClipPreview";
 import { formatMinute, formatXg, summarize } from "./format";
 import { useGoal } from "./useGoal";
 
@@ -60,7 +61,7 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
         )}
         {/* Over the replay, which stays as the backdrop while the player loads. */}
         {playable && showClip && playable.row === hover.row ? (
-          <ClipPreview key={playable.row} highlight={playable} onBlocked={() => markClipBlocked(playable.row)} />
+          <ClipBox key={playable.row} kind="hover" highlight={playable} />
         ) : null}
       </div>
       {playable ? <p className="hover-hint muted">Click the star to keep watching, with sound.</p> : null}

@@ -12,6 +12,8 @@ import {
   parsePlayerMessage,
   PLAYER_ENDED,
   playerCommand,
+  PLAYER_PAUSED,
+  soundRefused,
   youtubeClipUrl,
   youtubeWatchUrl,
 } from "./youtube";
@@ -117,6 +119,16 @@ describe("clip loop", () => {
 
   it("speaks the embed's command protocol", () => {
     expect(JSON.parse(playerCommand("seekTo", [30, true]))).toMatchObject({ event: "command", func: "seekTo", args: [30, true] });
+    expect(JSON.parse(playerCommand("unMute"))).toMatchObject({ event: "command", func: "unMute", args: [] });
+  });
+
+  it("takes a pause right after unmuting as the browser refusing sound", () => {
+    expect(soundRefused({ playerState: PLAYER_PAUSED }, 300, 1500)).toBe(true);
+    // Later, or without an unmute, a pause is the viewer's.
+    expect(soundRefused({ playerState: PLAYER_PAUSED }, 2000, 1500)).toBe(false);
+    expect(soundRefused({ playerState: PLAYER_PAUSED }, Number.POSITIVE_INFINITY, 1500)).toBe(false);
+    expect(soundRefused({ playerState: PLAYER_PLAYING }, 300, 1500)).toBe(false);
+    expect(soundRefused({ currentTime: 31 }, 300, 1500)).toBe(false);
   });
 });
 

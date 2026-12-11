@@ -11,6 +11,7 @@ import { StatsOverlay } from "./scene/DevStats";
 import { useLoadClips } from "./state/clips";
 import { formatLink, parseLink } from "./state/deepLink";
 import { useApp } from "./state/store";
+import { ClipStage } from "./ui/ClipPreview";
 import { ClipTour } from "./ui/ClipTour";
 import { FiltersPanel } from "./ui/Filters";
 import { HoverCard } from "./ui/HoverCard";
@@ -103,6 +104,7 @@ export function App() {
       <FlightHud />
       <HoverCard bundle={bundle} />
       <SidePanel bundle={bundle} />
+      <ClipStage />
       {SHOW_STATS ? <StatsOverlay /> : null}
     </main>
   );

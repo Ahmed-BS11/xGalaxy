@@ -473,10 +473,11 @@ button:focus-visible {
 }
 
 /*
- * The clip player and what shows while it loads. The frame fills the media box
- * (the replay's in the hover card, the 16:9 slot in the panel); the iframe stays
- * transparent until the player plays the goal, so the backdrop (replay or
- * poster) shows instead of the player's black loading screen, then fades in.
+ * The clip box and what shows while the player loads. The box fills the media
+ * area (the replay's in the hover card, the 16:9 slot in the panel); the player
+ * is laid over it from .clip-stage and stays transparent until it plays the
+ * goal, so the backdrop (replay or poster) shows instead of the player's black
+ * loading screen, then fades in.
  */
 .clip-frame {
   position: absolute;
@@ -486,24 +487,40 @@ button:focus-visible {
   pointer-events: none;
 }
 
-.clip-frame iframe {
-  position: absolute;
-  inset: 0;
+/*
+ * Players sit outside the cards, positioned over their box every frame: moving
+ * an iframe to another parent would reload it. Same z-index as the card they
+ * cover, and later in the DOM, so a hover card still covers the panel player.
+ */
+.clip-stage-player {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease-out;
+}
+
+.clip-stage-player.is-hover {
+  z-index: 10;
+}
+
+.clip-stage-player.is-live {
+  opacity: 1;
+}
+
+/* Only the panel player takes clicks (controls, full screen), and only once shown: a click on the invisible player would pause it unseen. */
+.clip-stage-player.is-panel.is-live {
+  pointer-events: auto;
+}
+
+.clip-stage-player iframe {
+  display: block;
   width: 100%;
   height: 100%;
   border: 0;
   background: #000;
-  opacity: 0;
-  transition: opacity 0.3s ease-out;
-}
-
-.clip-frame.is-live iframe {
-  opacity: 1;
-}
-
-/* A click on the invisible player would pause it unseen. */
-.clip-frame:not(.is-live) iframe {
-  pointer-events: none;
 }
 
 /* hqdefault is 4:3 with the 16:9 frame letterboxed; cover crops the bars. */
@@ -718,10 +735,8 @@ button:focus-visible {
   aspect-ratio: 16 / 9;
 }
 
-/* The panel player takes clicks (controls, full screen) once it is shown. */
 .watch-frame .clip-frame {
   border-radius: 8px;
-  pointer-events: auto;
 }
 
 /* ---------------------------------------------------------------- replay */

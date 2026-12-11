@@ -203,6 +203,21 @@ export const SETTINGS = {
        * can still be started from its own controls.
        */
       revealTimeoutMs: 8000,
+      /**
+       * A panel player that pauses within this long (ms) of being unmuted was
+       * stopped by the browser's autoplay policy, not by the viewer: it is muted
+       * and resumed. Unmute takes effect within a few player updates (~0.25 s).
+       */
+      soundCheckMs: 1500,
+      /**
+       * Clicking a star whose preview is playing moves that player into the side
+       * panel (unmuted) instead of loading a new one: the goal keeps playing at
+       * once rather than after the 2-3 s a new player needs. The panel shows the
+       * player's controls, which cannot be turned on without a reload, so previews
+       * then load with them too, and YouTube shows them for ~3 s whenever playback
+       * starts or loops, pointer or not. false: bare previews, new panel player.
+       */
+      handOff: true,
       /** Re-warm the embed hosts after this long (ms): browsers drop an unused preconnected socket after ~10 s. */
       warmTtlMs: 10_000,
     },

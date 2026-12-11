@@ -11,8 +11,8 @@ import { useApp } from "../state/store";
 import { clusterCss } from "../scene/colors";
 import { formatMinute, formatScore, formatXg, humanize, summarize } from "./format";
 import { useGoal } from "./useGoal";
-import { markClipBlocked, useClip, useClips } from "../state/clips";
-import { ClipPreview } from "./ClipPreview";
+import { useClip, useClips } from "../state/clips";
+import { ClipBox } from "./ClipPreview";
 import { youtubeWatchUrl } from "./youtube";
 
 /**
@@ -49,7 +49,7 @@ function PanelMedia({ goal, clip }: { goal: GoalDetail | null; clip: Highlight |
       ) : null}
       {showVideo ? (
         <div className="watch-frame">
-          <ClipPreview key={clip.row} highlight={clip} controls poster onBlocked={() => markClipBlocked(clip.row)} />
+          <ClipBox key={clip.row} kind="panel" highlight={clip} poster />
         </div>
       ) : (
         replay

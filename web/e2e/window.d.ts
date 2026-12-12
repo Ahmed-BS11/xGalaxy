@@ -5,9 +5,11 @@ interface Window {
     nGoals: number;
     starScreen(row: number): { x: number; y: number } | null;
     clipStars(): number;
+    litStars(): number[];
     neighborSegments(): number;
     fps(): number;
     rowOf(goalId: string): number;
+    starWorld(row: number): [number, number, number];
     pose(): { position: [number, number, number]; forward: [number, number, number] };
   };
 }

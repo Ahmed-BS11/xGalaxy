@@ -46,7 +46,7 @@ test.describe("star map on the fixture bundle", () => {
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("heading", { level: 2 })).toHaveText(FIXTURE.row0Player);
     const replay = panel.getByTestId("replay-large");
-    await expect(replay.locator("svg")).toBeVisible();
+    await expect(replay.locator("svg[role=img]")).toBeVisible();
     await expect(panel).toContainText("fixture description");
     // Pause, then scrub to the end: the freeze frame is fully shown.
     await panel.getByTestId("replay-toggle").click();
@@ -303,17 +303,126 @@ test.describe("star map on the fixture bundle", () => {
     await expect(results.getByTestId("search-result")).toHaveCount(4);
     await expect(results.getByTestId("search-result").first()).toContainText(FIXTURE.row0Player);
     await expect(results).toContainText("least likely first");
-    // Clicking a result opens it.
+    // Clicking a result opens it and folds the results away; focusing the input brings them back.
     await results.getByTestId("search-result").first().click();
     await expect(page.getByTestId("side-panel")).toBeVisible();
+    await expect(results).toBeHidden();
+    await input.focus();
+    await expect(results.getByTestId("search-result")).toHaveCount(4);
+    // Escape folds them too, and a click on the focused input reopens them.
+    await input.press("Escape");
+    await expect(results).toBeHidden();
+    await input.click();
+    await expect(results).toBeVisible();
+  });
+
+  test("football words and constellations give instant results", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    // "/" jumps to the search box; the empty list offers the constellations.
+    await page.keyboard.press("Slash");
+    const input = page.getByTestId("search-input");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAttribute("aria-expanded", "true");
+    await page.getByRole("option", { name: /Direct Volleys/ }).click();
+    const results = page.getByTestId("search-results");
+    await expect(results.getByTestId("search-result")).toHaveCount(4);
+    await expect(results.getByTestId("search-keyword")).toHaveText(["Direct Volleys"]);
+    // A keyword needs no model: volleys and half volleys, least likely first.
+    await input.fill("volley");
+    await input.press("Enter");
+    await expect(results.getByTestId("search-keyword")).toHaveText(["Volley"]);
+    await expect(results.getByTestId("search-result")).toHaveCount(4);
+    await expect(results).toContainText("least likely first");
+    await expect(page.getByTestId("search-refining")).toHaveCount(0);
+    // Removing the pill clears the query; the clear button resets everything.
+    await results.getByRole("button", { name: "Remove Volley" }).click();
+    await expect(input).toHaveValue("");
+    await input.fill("Ecua");
+    await page.getByRole("option", { name: /Ecuador/ }).click();
+    await expect(results.getByTestId("search-chip")).toHaveText(["team: Ecuador"]);
+    await page.getByTestId("search-clear").click();
+    await expect(results).toBeHidden();
   });
 
   test("filters dim non-matching stars and count matches", async ({ app: page }) => {
     await page.goto("./");
     await waitForSky(page);
     await page.getByTestId("filters-toggle").click();
-    await page.getByTestId("filter-competition").selectOption({ label: "FIFA World Cup" });
+    const competition = page.getByTestId("filter-competition");
+    await competition.click();
+    await competition.fill("world");
+    await page.getByRole("option", { name: "FIFA World Cup" }).click();
+    await expect(competition).toHaveValue("FIFA World Cup");
     await expect(page.getByText("3 of 7 goals")).toBeVisible();
     await expect(page.getByTestId("filters-toggle")).toContainText("3 goals");
+    // The active filter stays visible as a pill once the panel is closed, and removing it lifts the filter.
+    await page.getByTestId("filters-toggle").click();
+    await expect(page.getByText("3 of 7 goals")).toBeHidden();
+    await page.getByRole("button", { name: "Remove the competition filter" }).click();
+    await expect(page.getByTestId("filters-toggle")).not.toContainText("goals");
+  });
+
+  test("filter fields are keyboard comboboxes", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    await page.getByTestId("filters-toggle").click();
+    const team = page.getByTestId("filter-team");
+    await team.focus();
+    await team.pressSequentially("en");
+    // "England" starts with the text, so it comes before "Senegal", which only contains it.
+    await expect(page.getByRole("option")).toHaveText(["England", "Senegal"]);
+    // Typing makes the first match active; one step down is Senegal.
+    await team.press("ArrowDown");
+    await team.press("Enter");
+    await expect(team).toHaveValue("Senegal");
+    await expect(page.getByText("2 of 7 goals")).toBeVisible();
+    // The technique strip narrows the same filter set the panel counts.
+    await page.getByTestId("technique-dock").getByRole("button", { name: /^Volley,/ }).click();
+    await expect(page.getByText("1 of 7 goals")).toBeVisible();
+    // Reset clears the panel's fields; the technique stays picked.
+    await page.getByRole("button", { name: "Reset" }).click();
+    await expect(page.getByText("2 of 7 goals")).toBeVisible();
+    await expect(team).toHaveValue("");
+  });
+
+  test("picking a technique lights its goals and flies to them", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    const dock = page.getByTestId("technique-dock");
+    // Rarest first, with how many goals each lights.
+    await expect(dock.getByRole("button")).toHaveText(["Any7", "Half Volley2", "Volley2", "Normal3"]);
+    const start = await page.evaluate(() => window.__xgalaxy!.pose().position);
+    const volley = dock.getByRole("button", { name: /^Volley,/ });
+    await volley.click();
+    await expect(volley).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => page.evaluate(() => window.__xgalaxy!.litStars())).toEqual([1, 3]);
+    // The camera flies to the volleys and ends with both of them on screen.
+    await expect
+      .poll(async () => {
+        const now = await page.evaluate(() => window.__xgalaxy!.pose().position);
+        return Math.hypot(now[0] - start[0], now[1] - start[1], now[2] - start[2]);
+      })
+      .toBeGreaterThan(1);
+    await page.waitForTimeout(3500);
+    const size = page.viewportSize()!;
+    for (const row of [1, 3]) {
+      const p = await page.evaluate((r) => window.__xgalaxy!.starScreen(r), row);
+      expect(p).not.toBeNull();
+      expect(p!.x).toBeGreaterThan(0);
+      expect(p!.x).toBeLessThan(size.width);
+      expect(p!.y).toBeGreaterThan(0);
+      expect(p!.y).toBeLessThan(size.height);
+    }
+    // Picking it again lifts the filter; arrows move between choices and Enter picks.
+    await volley.click();
+    await expect(volley).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => page.evaluate(() => window.__xgalaxy!.litStars().length)).toBe(7);
+    await volley.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(dock.getByRole("button", { name: /^Normal,/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dock.getByRole("button", { name: /^Normal,/ })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => page.evaluate(() => window.__xgalaxy!.litStars())).toEqual([0, 2, 4]);
   });
 });

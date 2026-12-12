@@ -1,0 +1,144 @@
+/* The brand in the top bar and the loading / error screens that share it. */
+
+.brand-x {
+  color: var(--accent);
+}
+
+/* ---------------------------------------------------------------- brand */
+
+/* Matches the 42 px search box beside it, so both sit on one line. */
+.brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1px;
+  min-height: 42px;
+  padding: 0 var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease);
+}
+
+.brand:hover {
+  background: var(--surface-hover);
+}
+
+.brand:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 0;
+}
+
+.brand-name {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.brand-sub {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease);
+}
+
+.brand:hover .brand-sub {
+  color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------------- splash */
+
+.splash {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  height: 100%;
+  padding: var(--space-5);
+  text-align: center;
+  background: var(--bg);
+}
+
+.splash-name {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.splash-text {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-md);
+  color: var(--text-muted);
+}
+
+/*
+ * An indeterminate line: a short gold segment drifting across a faint track.
+ * Under reduced motion the global rule stops it, and the segment rests in the
+ * middle of the track rather than vanishing.
+ */
+.splash-progress {
+  position: relative;
+  width: 120px;
+  height: 2px;
+  margin-top: var(--space-5);
+  overflow: hidden;
+  background: var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.splash-progress::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 35%;
+  width: 30%;
+  background: var(--accent);
+  border-radius: inherit;
+  opacity: 0.8;
+  animation: splash-drift 1.8s ease-in-out infinite;
+}
+
+@keyframes splash-drift {
+  from {
+    left: -30%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+.splash-detail {
+  max-width: 52ch;
+  margin: var(--space-2) 0 0;
+  font: var(--fs-sm) / 1.5 var(--font-mono);
+  color: var(--text-faint);
+  overflow-wrap: anywhere;
+}
+
+.splash-retry {
+  height: 32px;
+  margin-top: var(--space-5);
+  padding: 0 var(--space-4);
+  font-size: var(--fs-md);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.splash-retry:hover {
+  background: var(--surface-raised);
+  border-color: var(--accent-line);
+}

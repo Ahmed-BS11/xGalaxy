@@ -122,8 +122,20 @@ export const SETTINGS = {
     fadeNear: 6000,
     fadeFar: 26_000,
     fadeMin: 0.35,
-    /** Raycast threshold in world units: the same share of the star spacing as before scaling. */
+    /**
+     * Raycast threshold in world units: it only gathers candidate stars near the
+     * ray, which are then ranked on screen (scene/pick.ts). It must reach the edge
+     * of the largest sprite: maxSizePx / 2 at depth d is ~0.13 d units on a 900 px
+     * tall view, under 64 up to d ~ 500, where sprites are already small.
+     */
     pickThreshold: 1.6 * WORLD_SCALE,
+    /**
+     * The pointer is on a star within its drawn sprite, or within this radius (CSS
+     * px) of its centre for sprites smaller than that, so a 2 px far star is still
+     * an easy target; about the reach the world-space threshold gave stars across
+     * the home view.
+     */
+    pickMinPx: 8,
     /** Far background stars, purely decorative; they ride with the camera so they are never reached. */
     backgroundCount: 4000,
     backgroundRadius: 150_000,
@@ -157,8 +169,12 @@ export const SETTINGS = {
      * delivered in half the time.
      */
     wheelImpulse: 2,
-    /** Holding the left button this long (ms) without dragging thrusts forward; a shorter press is a click. */
-    holdThrustMs: 180,
+    /**
+     * Holding the left button this long (ms) without dragging thrusts forward; a
+     * shorter press is a click. Unhurried clicks, and touchpad clicks, often last
+     * 150-220 ms, so a shorter delay turned them into a nudge forward.
+     */
+    holdThrustMs: 250,
     /** Velocity response while thrusting (1/s): about 0.3 s to reach cruise. */
     accelRate: 3.2,
     /**
@@ -232,6 +248,51 @@ export const SETTINGS = {
   search: {
     /** Results returned by a query. */
     topK: 60,
+    /** Result rows rendered in the list (the stars of all results stay lit). */
+    resultsShown: 30,
+    /** Name and constellation suggestions shown while typing. */
+    maxSuggestions: 8,
+    /**
+     * Short names for players ("messi", "cristiano ronaldo"), derived in the
+     * browser from the full registered names in names.json. An alias names the
+     * player with the most goals among every player whose name has it, and only
+     * when that lead is clear.
+     */
+    alias: {
+      /** Shortest single-word alias, so initials and short particles never match. */
+      minLength: 4,
+      /** The leader needs this many times the goals of the runner-up. */
+      dominance: 3,
+      /** The leader needs at least this many goals. */
+      minGoals: 3,
+    },
+    /**
+     * Load the embedding model in the background once the sky is up, so a typed
+     * query is ranked by meaning without a wait. Off on data-saver and slow
+     * connections, where it loads on the first search focus instead.
+     */
+    prefetch: {
+      enabled: true,
+      /** Wait (ms) after the bundle loads before asking for an idle moment. */
+      idleDelayMs: 4000,
+      /** Longest wait (ms) for that idle moment. */
+      idleTimeoutMs: 5000,
+      /** navigator.connection.effectiveType values treated as slow. */
+      slowConnections: ["slow-2g", "2g", "3g"],
+    },
+  },
+  filters: {
+    /** Options rendered in a filter's list at once; typing narrows the rest. */
+    maxOptions: 60,
+  },
+  technique: {
+    /**
+     * Picking a technique frames only the constellation holding the most of its
+     * lit goals when that constellation holds at least this share of them, so the
+     * camera lands beside the cluster instead of backing out over strays; below
+     * it (a technique spread over the sky) every lit goal is framed.
+     */
+    focusMinShare: 0.5,
   },
   hover: {
     /** Delay before the hover card opens, so sweeping the mouse does not fetch every shard. */

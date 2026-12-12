@@ -8,6 +8,7 @@ import { Galaxy } from "./scene/Galaxy";
 import { toWorld } from "./scene/world";
 import { FlightHud } from "./ui/FlightHud";
 import { StatsOverlay } from "./scene/DevStats";
+import { usePrefetchSemantic } from "./search/prefetch";
 import { useLoadClips } from "./state/clips";
 import { formatLink, parseLink } from "./state/deepLink";
 import { useApp } from "./state/store";
@@ -17,6 +18,8 @@ import { FiltersPanel } from "./ui/Filters";
 import { HoverCard } from "./ui/HoverCard";
 import { SearchBar } from "./ui/SearchBar";
 import { SidePanel } from "./ui/SidePanel";
+import { TechniqueDock } from "./ui/TechniqueDock";
+import "./ui/splash.css";
 
 const params = new URLSearchParams(window.location.search);
 // Dev-only knobs: the stress layer and the stats overlay never ship to visitors by default.
@@ -62,24 +65,36 @@ export function App() {
   useBundle();
   useLinkSync();
   // After the initial load, not part of it: marks stars with a clip once it arrives.
-  useLoadClips(useApp((s) => s.client));
+  const client = useApp((s) => s.client);
+  useLoadClips(client);
+  // On an idle moment a few seconds in, on fast connections only: search then ranks by meaning without a wait.
+  usePrefetchSemantic(client);
   const bundle = useApp((s) => s.bundle);
   const error = useApp((s) => s.loadError);
   const home = useApp((s) => s.home);
 
   if (error) {
     return (
-      <main className="splash">
-        <h1>xGalaxy</h1>
-        <p className="error">Could not load the star map: {error}</p>
+      <main className="splash" role="alert">
+        <h1 className="splash-name">
+          <span className="brand-x">x</span>Galaxy
+        </h1>
+        <p className="splash-text">The star map could not be loaded.</p>
+        <p className="splash-detail">{error}</p>
+        <button type="button" className="splash-retry" onClick={() => window.location.reload()}>
+          Try again
+        </button>
       </main>
     );
   }
   if (!bundle) {
     return (
       <main className="splash" aria-busy="true">
-        <h1>xGalaxy</h1>
-        <p className="muted">Charting the sky…</p>
+        <h1 className="splash-name">
+          <span className="brand-x">x</span>Galaxy
+        </h1>
+        <p className="splash-text">Charting the sky</p>
+        <div className="splash-progress" role="progressbar" aria-label="Loading the star map" />
       </main>
     );
   }
@@ -88,17 +103,21 @@ export function App() {
       <Galaxy bundle={bundle} stress={STRESS} />
       <header className="topbar">
         <button type="button" className="brand" onClick={home} title="Back to the whole sky">
-          <span className="brand-name">xGalaxy</span>
-          <span className="brand-sub muted">
+          <span className="brand-name">
+            <span className="brand-x">x</span>Galaxy
+          </span>
+          <span className="brand-sub">
             {bundle.manifest.n_goals.toLocaleString()} goals · {bundle.meta.constellations.length} constellations
           </span>
         </button>
         <SearchBar bundle={bundle} />
       </header>
+      {/* Before the filters in the DOM, so the open filters panel paints over the strip on phones. */}
+      <TechniqueDock bundle={bundle} />
       <FiltersPanel bundle={bundle} />
       <ClipTour />
-      <footer className="legend muted">
-        Each star is a goal. Brighter = less likely (1 − xG). Fly with WASD, drag to look, hover to replay, click for details.
+      <footer className="legend">
+        Each star is a goal; the brighter it shines, the less likely it was (1 − xG).
         <span className="credit"> Data: StatsBomb open data.</span>
       </footer>
       <FlightHud />

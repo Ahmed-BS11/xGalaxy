@@ -7,9 +7,8 @@
 import { create } from "zustand";
 import type { BundleClient, InitialBundle } from "../bundle/loader";
 import type { Chip, NeighborView } from "../bundle/types";
+import type { Keyword } from "../search/keywords";
 import type { Filters } from "./filters";
-
-export type SearchStatus = "idle" | "loading" | "ready" | "searching" | "error";
 
 export type CameraRequest =
   | { kind: "star"; row: number; nonce: number }
@@ -23,15 +22,19 @@ export interface Hover {
 }
 
 export interface SearchState {
-  status: SearchStatus;
-  progress: number;
-  message: string;
   query: string;
   chips: Chip[];
+  /** Football words and constellation names found in the text. */
+  keywords: Keyword[];
+  /** Query text with the names removed: what the semantic ranking embeds. */
   remainder: string;
   /** Result rows in rank order; null = no active search. */
   results: number[] | null;
   scores: number[] | null;
+  /** How the results are ordered: least likely first, or closest in meaning. */
+  ranking: "xg" | "meaning";
+  /** Free text is waiting for the semantic ranking to replace the instant results. */
+  refining: boolean;
 }
 
 export interface AppState {
@@ -66,14 +69,14 @@ export interface AppState {
 }
 
 export const EMPTY_SEARCH: SearchState = {
-  status: "idle",
-  progress: 0,
-  message: "",
   query: "",
   chips: [],
+  keywords: [],
   remainder: "",
   results: null,
   scores: null,
+  ranking: "xg",
+  refining: false,
 };
 
 let nonce = 0;
@@ -111,10 +114,7 @@ export const useApp = create<AppState>()((set) => ({
     }),
   clearFilters: () => set({ filters: {} }),
   patchSearch: (patch) => set((s) => ({ search: { ...s.search, ...patch } })),
-  clearSearch: () =>
-    set((s) => ({
-      search: { ...EMPTY_SEARCH, status: s.search.status === "idle" ? "idle" : "ready", progress: s.search.progress },
-    })),
+  clearSearch: () => set({ search: EMPTY_SEARCH }),
   frame: (rows) => set({ camera: { kind: "frame", rows, nonce: ++nonce } }),
   home: () => set({ camera: { kind: "home", nonce: ++nonce } }),
   setMouseLook: (mouseLook) => set({ mouseLook }),

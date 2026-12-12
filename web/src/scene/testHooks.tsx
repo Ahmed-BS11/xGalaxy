@@ -19,10 +19,14 @@ export interface XGalaxyTestHandle {
   starScreen(row: number): { x: number; y: number } | null;
   /** Stars currently marked as having a clip (the aClip attribute of the star layer). */
   clipStars(): number;
+  /** Rows drawn at full brightness (the aLit attribute of the star layer); the rest are dimmed. */
+  litStars(): number[];
   /** Segments currently drawn by Find similar. */
   neighborSegments(): number;
   fps(): number;
   rowOf(goalId: string): number;
+  /** World position of a star (bundle position after scaling and the constellation pull). */
+  starWorld(row: number): [number, number, number];
   /** Camera position and unit forward vector, for flight tests. */
   pose(): { position: [number, number, number]; forward: [number, number, number] };
 }
@@ -57,11 +61,19 @@ export function TestHooks({ bundle }: { bundle: InitialBundle }) {
         for (let i = 0; i < attr.count; i++) if (attr.getX(i) > 0) n++;
         return n;
       },
+      litStars() {
+        const stars = scene.getObjectByName("goal-stars") as Points | undefined;
+        const attr = stars?.geometry.getAttribute("aLit");
+        const rows: number[] = [];
+        if (attr) for (let i = 0; i < attr.count; i++) if (attr.getX(i) > 0) rows.push(i);
+        return rows;
+      },
       neighborSegments() {
         const lines = scene.getObjectByName("neighbor-lines") as LineSegments | undefined;
         return lines ? lines.geometry.getAttribute("position").count / 2 : 0;
       },
       fps: () => fpsMeter.fps,
+      starWorld: (row) => [bundle.positions[row * 3]!, bundle.positions[row * 3 + 1]!, bundle.positions[row * 3 + 2]!],
       rowOf: (goalId) => bundle.meta.goal_ids.indexOf(goalId),
       pose() {
         const f = camera.getWorldDirection(new Vector3());

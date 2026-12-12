@@ -9,6 +9,7 @@
 import { useId, useMemo } from "react";
 import type { GoalDetail, ReplayStep } from "../bundle/types";
 import { SETTINGS } from "../settings";
+import { PauseIcon, PlayFilledIcon } from "../ui/panelIcons";
 import { PitchMarkings } from "./Pitch";
 import {
   activeStep,
@@ -146,7 +147,7 @@ export function Replay({ goal, size, mode = size === "mini" ? "once" : "loop", c
             aria-label={timeline.playing ? "Pause replay" : "Play replay"}
             data-testid="replay-toggle"
           >
-            {timeline.playing ? "❚❚" : "▶"}
+            {timeline.playing ? <PauseIcon /> : <PlayFilledIcon />}
           </button>
           <input
             type="range"

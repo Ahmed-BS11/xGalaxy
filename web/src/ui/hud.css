@@ -1,0 +1,376 @@
+/*
+ * Flight instruments along the bottom edge (speed readout, guide toggle, clip
+ * tour, legend) and the flight guide. Quiet by design: neutral surfaces, one
+ * gold accent for the primary action and focus, short ease-out transitions.
+ * The sky is the subject; these only frame it.
+ */
+
+/* ---------------------------------------------------------------- keycaps */
+
+.hud-kbd {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font: 500 var(--fs-xs) / 1 var(--font-mono);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}
+
+.hud-or {
+  padding: 0 2px;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.hud-gesture {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- bottom bar */
+
+.hud-speed {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-3);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 30px;
+  padding: 0 3px 0 var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  /* The readout must not catch drags meant for the sky; only the button takes the pointer. */
+  pointer-events: none;
+}
+
+.hud-speed-value {
+  font: var(--fs-xs) / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.hud-help-toggle {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font: 600 var(--fs-sm) / 1 var(--font-mono);
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.hud-help-toggle:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.hud-help-toggle[aria-expanded="true"] {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+/* Bottom left, above the legend: the side panel opens on the right and the
+   button must stay reachable to step to the next clip. */
+.clip-tour {
+  position: absolute;
+  left: var(--space-4);
+  bottom: 40px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-md);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.clip-tour:hover {
+  background: var(--surface-raised);
+  border-color: var(--border-strong);
+}
+
+.clip-tour-icon {
+  flex: none;
+  color: var(--clip);
+}
+
+.clip-tour-count {
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  position: absolute;
+  left: var(--space-4);
+  bottom: var(--space-3);
+  max-width: calc(50vw - 140px);
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  line-height: 18px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.credit {
+  color: var(--text-faint);
+}
+
+/* ---------------------------------------------------------------- guide */
+
+/* A light veil, not a blocker: the sky stays visible and keeps taking input. */
+.hud-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  background: rgba(3, 4, 10, 0.4);
+  pointer-events: none;
+  animation: hud-fade 180ms var(--ease);
+}
+
+.hud-guide {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 20;
+  transform: translate(-50%, -50%);
+  width: min(720px, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  animation: hud-rise 180ms var(--ease);
+}
+
+/* Focus lands on the dialog itself so screen readers announce it; its controls carry the visible rings. */
+.hud-guide:focus {
+  outline: none;
+}
+
+.hud-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5);
+}
+
+.hud-guide-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.hud-icon-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.hud-icon-button:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.hud-guide-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    "move look"
+    "move explore";
+  align-content: start;
+  column-gap: var(--space-5);
+  row-gap: var(--space-4);
+  padding: var(--space-2) var(--space-5) var(--space-4);
+}
+
+.hud-guide-move {
+  grid-area: move;
+}
+
+.hud-guide-look {
+  grid-area: look;
+}
+
+.hud-guide-explore {
+  grid-area: explore;
+}
+
+.hud-guide-section h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.hud-guide-section dl {
+  display: grid;
+  /* One key column width in every section, so descriptions line up across them. */
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: 6px;
+  margin: 0;
+}
+
+.hud-guide-section dt {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  /* Keycap rows and gesture rows share one height, so the list keeps an even rhythm. */
+  min-height: 24px;
+}
+
+.hud-guide-section dd {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.hud-guide-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.hud-guide-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+}
+
+.hud-guide-hint .hud-kbd {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+}
+
+.hud-primary {
+  height: 32px;
+  padding: 0 var(--space-4);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: #1a1407;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.hud-primary:hover {
+  background: #ffdc96;
+  border-color: #ffdc96;
+}
+
+/* One focus ring for every instrument: gold, offset, keyboard only. */
+.hud-help-toggle:focus-visible,
+.hud-icon-button:focus-visible,
+.hud-primary:focus-visible,
+.clip-tour:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes hud-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hud-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 6px));
+  }
+}
+
+@media (max-width: 720px) {
+  .legend {
+    display: none;
+  }
+
+  .hud-guide-body {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "move"
+      "look"
+      "explore";
+  }
+
+  .hud-guide-hint {
+    display: none;
+  }
+
+  .hud-guide-foot .hud-primary {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-scrim,
+  .hud-guide {
+    animation: none;
+  }
+
+  .hud-help-toggle,
+  .hud-icon-button,
+  .hud-primary,
+  .clip-tour {
+    transition: none;
+  }
+}

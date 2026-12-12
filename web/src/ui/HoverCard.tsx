@@ -14,10 +14,13 @@ import { useClip, useClips } from "../state/clips";
 import { useApp } from "../state/store";
 import { ClipBox, useSettled, warmClipEmbed } from "./ClipPreview";
 import { formatMinute, formatXg, summarize } from "./format";
+import { PlayIcon } from "./icons";
 import { useGoal } from "./useGoal";
+import "./panels.css";
 
-const CARD_W = 360;
-const CARD_H = 360;
+const CARD_W = 340;
+// Roughly the card's rendered height, to keep it on screen; the hint line of clip goals adds a little.
+const CARD_H = 340;
 const OFFSET = 18;
 
 export function HoverCard({ bundle }: { bundle: InitialBundle }) {
@@ -33,7 +36,8 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
   useEffect(() => {
     if (playable) warmClipEmbed(playable);
   }, [playable]);
-  if (!hover) return null;
+  // The open goal's details are already in the side panel, which the card would cover.
+  if (!hover || hover.row === selected) return null;
   const c = summarize(bundle, hover.row);
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -41,16 +45,23 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
   const top = Math.min(Math.max(8, hover.y - CARD_H / 2), vh - CARD_H - 8);
   return (
     <aside className="hover-card" style={{ left, top, width: CARD_W }} data-testid="hover-card" aria-live="polite">
-      <header>
+      <header className="hover-head">
         <strong className="hover-player">{c.player}</strong>
         <span className="hover-minute">{formatMinute(c.minute)}</span>
       </header>
       <p className="hover-teams">
-        {c.team} <span className="muted">v</span> {c.opponent}
+        {c.team} <span className="panel-v">v</span> {c.opponent}
       </p>
-      <p className="hover-meta muted">
-        {c.competition} {c.season}
-        {playable ? <span className="clip-badge"> · ▶ clip</span> : null}
+      <p className="hover-meta">
+        <span>
+          {c.competition} · {c.season}
+        </span>
+        {playable ? (
+          <span className="clip-badge">
+            <PlayIcon size={8} />
+            clip
+          </span>
+        ) : null}
       </p>
       <div className="hover-media">
         {goal && goal.row === hover.row ? (
@@ -63,7 +74,7 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
           <ClipBox key={playable.row} kind="hover" highlight={playable} />
         ) : null}
       </div>
-      {playable ? <p className="hover-hint muted">Click the star to keep watching, with sound.</p> : null}
+      {playable ? <p className="hover-hint">Click the star to keep watching, with sound.</p> : null}
       <dl className="hover-facts">
         <div>
           <dt>xG</dt>

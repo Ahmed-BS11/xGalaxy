@@ -13,59 +13,31 @@ export interface Embedder {
   embed(text: string): Promise<Float32Array>;
 }
 
-export interface LoadProgress {
-  /** 0..1 over all model files whose size is known so far. */
-  fraction: number;
-  status: string;
-}
-
 declare global {
   interface Window {
     __XGALAXY_EMBEDDER__?: Embedder;
   }
 }
 
-interface FileProgress {
-  status: string;
-  file?: string;
-  loaded?: number;
-  total?: number;
-}
-
 let embedderPromise: Promise<Embedder> | null = null;
 
-export function loadEmbedder(onProgress: (p: LoadProgress) => void): Promise<Embedder> {
+export function loadEmbedder(): Promise<Embedder> {
   const stub = typeof window !== "undefined" ? window.__XGALAXY_EMBEDDER__ : undefined;
-  if (stub) {
-    onProgress({ fraction: 1, status: "ready" });
-    return Promise.resolve(stub);
-  }
-  embedderPromise ??= createTransformersEmbedder(onProgress);
+  if (stub) return Promise.resolve(stub);
+  embedderPromise ??= createTransformersEmbedder();
   embedderPromise.catch(() => {
     embedderPromise = null;
   });
   return embedderPromise;
 }
 
-async function createTransformersEmbedder(onProgress: (p: LoadProgress) => void): Promise<Embedder> {
-  onProgress({ fraction: 0, status: "loading library" });
+async function createTransformersEmbedder(): Promise<Embedder> {
   const { pipeline } = await import("@huggingface/transformers");
-  const files = new Map<string, { loaded: number; total: number }>();
-  const progress_callback = (p: FileProgress): void => {
-    if (p.file && p.total) files.set(p.file, { loaded: p.loaded ?? 0, total: p.total });
-    let loaded = 0;
-    let total = 0;
-    for (const f of files.values()) {
-      loaded += f.loaded;
-      total += f.total;
-    }
-    onProgress({ fraction: total > 0 ? loaded / total : 0, status: p.status });
-  };
   // WebGPU when the browser has a usable adapter (navigator.gpu alone is not enough:
   // headless and blocklisted GPUs expose it but return no adapter), else WASM.
   const device = (await hasWebGpuAdapter()) ? "webgpu" : "wasm";
   const make = (dev: "webgpu" | "wasm") =>
-    pipeline("feature-extraction", SEARCH_MODEL_ID, { dtype: SEARCH_MODEL_DTYPE, device: dev, progress_callback });
+    pipeline("feature-extraction", SEARCH_MODEL_ID, { dtype: SEARCH_MODEL_DTYPE, device: dev });
   let extractor: Awaited<ReturnType<typeof make>>;
   try {
     extractor = await make(device);
@@ -75,7 +47,6 @@ async function createTransformersEmbedder(onProgress: (p: LoadProgress) => void)
     if (device !== "webgpu") throw err;
     extractor = await make("wasm");
   }
-  onProgress({ fraction: 1, status: "ready" });
   return {
     async embed(text: string): Promise<Float32Array> {
       const out = await extractor(text, { pooling: "mean", normalize: true });

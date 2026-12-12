@@ -11,5 +11,6 @@ interface Window {
     rowOf(goalId: string): number;
     starWorld(row: number): [number, number, number];
     pose(): { position: [number, number, number]; forward: [number, number, number] };
+    seat(position: [number, number, number]): void;
   };
 }

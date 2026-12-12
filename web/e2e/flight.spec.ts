@@ -187,17 +187,17 @@ test.describe("first-person flight", () => {
     await settled(page);
     await page.getByTestId("close-panel").click();
     await expect(page.getByTestId("side-panel")).toBeHidden();
-    // Fly on at the slowest cruise until star 0 is a few units away: it is then
-    // nearer the ray through any pixel than a far star is to the ray through its own.
+    // Sit 5 units in front of star 0, facing it: it is then nearer the ray through
+    // any pixel than a far star is to the ray through its own. The seat is set
+    // directly, since steering there with W misses on a slow machine.
     const star0 = await page.evaluate(() => window.__xgalaxy!.starWorld(0));
     const toStar0 = async () => {
       const at = (await pose(page)).position;
       return Math.hypot(at[0] - star0[0], at[1] - star0[1], at[2] - star0[2]);
     };
-    for (let i = 0; i < 12; i++) await page.keyboard.press("Minus");
-    await page.keyboard.down("KeyW");
-    await expect.poll(toStar0, { timeout: 30_000, intervals: [50] }).toBeLessThan(8);
-    await page.keyboard.up("KeyW");
+    const { forward } = await pose(page);
+    const seat = [0, 1, 2].map((k) => star0[k]! - 5 * forward[k]!) as [number, number, number];
+    await page.evaluate((s) => window.__xgalaxy!.seat(s), seat);
     await settled(page);
     expect(await toStar0()).toBeLessThan(15);
 

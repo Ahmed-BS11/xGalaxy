@@ -36,7 +36,8 @@ export function HoverCard({ bundle }: { bundle: InitialBundle }) {
   useEffect(() => {
     if (playable) warmClipEmbed(playable);
   }, [playable]);
-  if (!hover) return null;
+  // The open goal's details are already in the side panel, which the card would cover.
+  if (!hover || hover.row === selected) return null;
   const c = summarize(bundle, hover.row);
   const vw = window.innerWidth;
   const vh = window.innerHeight;

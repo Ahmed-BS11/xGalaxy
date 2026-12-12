@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Chip, Constellation } from "../bundle/types";
+import { deriveAliases } from "./aliases";
 import { indexChips } from "./matcher";
 import { applySuggestion, indexSuggestions, suggest } from "./suggest";
 
@@ -13,7 +14,8 @@ const chips: Chip[] = [
 const constellations: Constellation[] = [
   { id: 4, name: "Close Range Volleys", blurb: "", size: 528, centroid: [0, 0, 0], medoid: 0 },
 ];
-const index = indexSuggestions(indexChips(chips), constellations);
+const settings = { minLength: 4, dominance: 3, minGoals: 3 };
+const index = indexSuggestions(indexChips(chips, deriveAliases(chips, constellations, settings)), constellations);
 const texts = (q: string) => suggest(q, index, 8).map((s) => s.text);
 
 describe("suggest", () => {
@@ -40,5 +42,13 @@ describe("suggest", () => {
   it("limits the list and tags constellations with their id", () => {
     expect(suggest("re", index, 1)).toHaveLength(1);
     expect(suggest("close", index, 8)[0]).toMatchObject({ kind: "constellation", cluster: 4, count: 528 });
+  });
+
+  it("offers the player behind a short name typed just before, replacing only that name", () => {
+    const [s] = suggest("messi fr", index, 8);
+    expect(s).toMatchObject({ kind: "player", text: "Lionel Andrés Messi Cuccittini", from: 0, to: 5 });
+    expect(applySuggestion("messi fr", s!)).toBe("Lionel Andrés Messi Cuccittini fr");
+    expect(texts("free kick mes")[0]).toBe("Lionel Andrés Messi Cuccittini");
+    expect(texts("free kick messi")).toEqual(["Lionel Andrés Messi Cuccittini"]);
   });
 });

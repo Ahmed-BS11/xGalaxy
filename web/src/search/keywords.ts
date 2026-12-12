@@ -243,7 +243,7 @@ export function keywordMask(
 }
 
 /** Words that say nothing on their own once names and keywords are gone ("a header from a corner"). */
-const FILLER = new Set([
+export const FILLER: ReadonlySet<string> = new Set([
   "a", "an", "the", "by", "for", "from", "in", "into", "on", "to", "of", "and", "or", "with", "at", "vs", "v", "against",
   "goal", "goals", "shot", "shots", "scored", "score", "scoring", "finish", "finishes",
 ]);

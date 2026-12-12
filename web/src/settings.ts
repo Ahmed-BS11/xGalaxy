@@ -237,6 +237,20 @@ export const SETTINGS = {
     /** Name and constellation suggestions shown while typing. */
     maxSuggestions: 8,
     /**
+     * Short names for players ("messi", "cristiano ronaldo"), derived in the
+     * browser from the full registered names in names.json. An alias names the
+     * player with the most goals among every player whose name has it, and only
+     * when that lead is clear.
+     */
+    alias: {
+      /** Shortest single-word alias, so initials and short particles never match. */
+      minLength: 4,
+      /** The leader needs this many times the goals of the runner-up. */
+      dominance: 3,
+      /** The leader needs at least this many goals. */
+      minGoals: 3,
+    },
+    /**
      * Load the embedding model in the background once the sky is up, so a typed
      * query is ranked by meaning without a wait. Off on data-saver and slow
      * connections, where it loads on the first search focus instead.

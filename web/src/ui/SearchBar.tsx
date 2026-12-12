@@ -14,8 +14,10 @@
  */
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { InitialBundle } from "../bundle/loader";
+import type { Chip } from "../bundle/types";
 import { indexKeywords, removeFromQuery } from "../search/keywords";
-import { indexChips } from "../search/matcher";
+import { deriveAliases } from "../search/aliases";
+import { chipMatch, indexChips } from "../search/matcher";
 import { instantSearch, semanticRank } from "../search/query";
 import { loadSemantic } from "../search/semantic";
 import { applySuggestion, indexSuggestions, suggest, type Suggestion, type SuggestionKind } from "../search/suggest";
@@ -70,7 +72,10 @@ export function SearchBar({ bundle }: { bundle: InitialBundle }) {
   const select = useApp((s) => s.select);
   const frame = useApp((s) => s.frame);
   const clips = useClips((s) => s.clips);
-  const chipIndex = useMemo(() => indexChips(bundle.names.chips), [bundle]);
+  const chipIndex = useMemo(
+    () => indexChips(bundle.names.chips, deriveAliases(bundle.names.chips, bundle.meta.constellations, SETTINGS.search.alias)),
+    [bundle],
+  );
   const keywordIndex = useMemo(() => indexKeywords(bundle.meta.vocab, bundle.meta.constellations), [bundle]);
   const suggestIndex = useMemo(() => indexSuggestions(chipIndex, bundle.meta.constellations), [chipIndex, bundle]);
   const constellations = useMemo(() => [...bundle.meta.constellations].sort((a, b) => b.size - a.size), [bundle]);
@@ -202,6 +207,8 @@ export function SearchBar({ bundle }: { bundle: InitialBundle }) {
   };
 
   const removePart = (part: string): void => submit(removeFromQuery(search.query, part));
+  // A player named by an alias ("messi") is removed by the words typed, not the full name.
+  const removeChip = (c: Chip): void => removePart(chipMatch(search.query, c, chipIndex) ?? c.text);
 
   const optionId = (i: number): string => `${id}-opt-${i}`;
   let index = -1;
@@ -352,7 +359,7 @@ export function SearchBar({ bundle }: { bundle: InitialBundle }) {
                 {search.chips.map((c) => (
                   <li key={`${c.field}:${c.value}`} className="pill" data-testid="search-chip">
                     <span className="pill-kind">{c.field}:</span> {c.text}
-                    <button type="button" className="pill-remove" onClick={() => removePart(c.text)} aria-label={`Remove ${c.text}`}>
+                    <button type="button" className="pill-remove" onClick={() => removeChip(c)} aria-label={`Remove ${c.text}`}>
                       <CloseIcon size={11} />
                     </button>
                   </li>

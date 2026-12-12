@@ -108,6 +108,8 @@ button {
 
 .topbar {
   position: absolute;
+  /* Above the constellation labels, which are positioned later in the DOM and would show through the search dropdown. */
+  z-index: 2;
   top: 14px;
   left: 16px;
   right: 16px;
@@ -412,7 +414,8 @@ kbd {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-1);
-  background: var(--surface-raised);
+  /* Opaque: the result rows are read over bright star clusters. */
+  background: rgb(13, 17, 31);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);

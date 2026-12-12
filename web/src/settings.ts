@@ -49,19 +49,47 @@ export const SETTINGS = {
      * unchanged.
      */
     scale: WORLD_SCALE,
+    /**
+     * Constellations move toward the centre: each centroid c goes to c * factor and
+     * its members keep their offsets, so shapes are unchanged while the gaps between
+     * constellations shrink (factor 0.7: median centroid distance 3180 -> ~2220
+     * world units on the full data), so flying from one to the next is shorter.
+     * Field stars move with the member stars around them, weighted by
+     * 1 / distance^fieldPower, so they stay between their neighbours.
+     */
+    clusterPull: { factor: 0.7, fieldPower: 3 },
   },
   stars: {
     /** Point size in pixels at distance sizeRefDistance for a size-1, brightness-1 star. */
-    baseSizePx: 7,
+    baseSizePx: 8,
+    /** Distance (world units) at which a star is drawn baseSizePx wide; it grows as 1 / distance nearer. */
+    sizeRefDistance: 350,
     /**
-     * Distance (world units) at which a star is drawn baseSizePx wide; closer stars grow.
-     * Well under the ~90-unit neighbour spacing, so a near neighbour is a point, not a disc.
+     * Nearer than this (world units) a star grows as 1 / distance^2, so the star you
+     * approach swells into a large glowing disc while the rest of the sky stays
+     * points: within a cluster neighbours are only ~9 units apart, so growing every
+     * star that fast at mid range would merge clusters into blobs.
      */
-    sizeRefDistance: 300,
+    swellDistance: 200,
+    /**
+     * Sprites growing from swellDimPx[0] to swellDimPx[1] px lose up to swellDim of
+     * their alpha: a large disc stays a soft glow instead of saturating bloom.
+     */
+    swellDim: 0.5,
+    swellDimPx: [24, 160],
+    /**
+     * Sprites growing from discPx[0] to discPx[1] px change from a glow to a ball: a
+     * solid core of radius discCore (share of the sprite) in the star's own colour,
+     * crisp-edged, inside a short soft rim of strength discRim. Far stars keep the glow,
+     * which reads better at a few pixels.
+     */
+    discPx: [14, 48],
+    discCore: 0.42,
+    discRim: 0.4,
     /** Smallest point sprite (px), so far stars stay visible instead of vanishing. */
     minSizePx: 2,
-    /** Largest point sprite (px at device pixel ratio 1): a star flown right past stays a star, not a disc. */
-    maxSizePx: 28,
+    /** Largest point sprite (px at device pixel ratio 1): the disc a star becomes when flown right up to. */
+    maxSizePx: 200,
     /**
      * Marked clip stars (see clipMarkMaxShare) never shrink below this sprite size
      * (px), so they stay findable from anywhere, and their ring pulses outward this
@@ -75,6 +103,16 @@ export const SETTINGS = {
      * the exception (no clip) is what is left to find.
      */
     clipMarkMaxShare: 0.25,
+    /**
+     * Goals from these competitions are drawn size x larger and brightness brighter
+     * (capped at 1), stacking with the bundle's knockout and final sizes, so a World
+     * Cup final goal is the biggest star; about one star in ten on the full data.
+     */
+    marquee: {
+      competitions: ["FIFA World Cup", "Champions League", "UEFA Euro", "Copa America"],
+      size: 1.35,
+      brightness: 0.25,
+    },
     /** Alpha multiplier of stars that fail the filters or the search. */
     dimAlpha: 0.1,
     /**
@@ -113,16 +151,22 @@ export const SETTINGS = {
     maxSpeed: 15_000,
     cruiseStep: 1.25,
     /**
-     * One wheel notch pushes the camera along the view by this many seconds of cruise
-     * speed; the glide then carries it about cruise / glideRate further and stops.
+     * One wheel notch kicks the camera along the view at this many times the cruise
+     * speed; the glide then carries it cruise x wheelImpulse / glideRate (100 units at
+     * the default cruise) and stops: the same hop as before the glide was shortened,
+     * delivered in half the time.
      */
-    wheelImpulse: 1,
+    wheelImpulse: 2,
     /** Holding the left button this long (ms) without dragging thrusts forward; a shorter press is a click. */
     holdThrustMs: 180,
     /** Velocity response while thrusting (1/s): about 0.3 s to reach cruise. */
     accelRate: 3.2,
-    /** Velocity decay with no key held (1/s): a slower glide to a stop. */
-    glideRate: 1.6,
+    /**
+     * Velocity decay with no key held (1/s). Equal to accelRate: releasing W at cruise
+     * coasts cruise / glideRate = 50 units and falls under 5% speed in ~0.95 s, an
+     * ease-out rather than a dead stop, but not a drift that outlasts the key press.
+     */
+    glideRate: 3.2,
     /** Shift multiplies the speed by up to boostFactor, ramping in at boostRate (1/s). */
     boostFactor: 7,
     boostRate: 1.8,
@@ -133,6 +177,13 @@ export const SETTINGS = {
      */
     lookSensitivity: 0.0042,
     lookRate: 30,
+    /**
+     * A click-drag grabs the sky: the stars under the cursor follow it, as when
+     * dragging a map, which is what a pointer on a canvas leads people to expect.
+     * Mouse lock (L) and steering while holding the button to fly keep the
+     * first-person sign: there the mouse is the head, not a hand on the sky.
+     */
+    dragGrabsSky: true,
     /** Pointer travel (px) that turns a press into a drag-look instead of a click. */
     dragThresholdPx: 4,
     /** Two-finger pinch: world units moved per pixel of spread change, times the cruise ratio. */
@@ -151,7 +202,7 @@ export const SETTINGS = {
      * constellations near r = 95, so fitting all of them would leave the core a speck.
      */
     homeQuantile: 0.9,
-    homeMargin: 1.5,
+    homeMargin: 1.25,
     /**
      * Selecting a star flies toward it along the current line of sight and stops
      * focusDistance away; if the camera is already that close it moves in by

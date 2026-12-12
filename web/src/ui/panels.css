@@ -1,0 +1,500 @@
+/*
+ * The goal panels: the side panel of a selected goal, the hover card over a
+ * star, and the replay controls inside them. Same language as the search bar:
+ * opaque raised surfaces, hairline borders, small uppercase labels in the
+ * faint grey, gold only for state (on, focused, the shot itself).
+ */
+
+/* ---------------------------------------------------------------- shared */
+
+.panel-v {
+  color: var(--text-faint);
+}
+
+.panel-label {
+  margin: 0 0 10px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.side-panel button:focus-visible,
+.side-panel a:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 1px;
+}
+
+/* A goal outside every constellation: a hollow ring instead of a coloured dot. */
+.dot-field {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--text-faint);
+}
+
+/* Label over value, used by the stat row, the match facts and the hover card. */
+.panel-stats dt,
+.facts dt,
+.hover-facts dt {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  color: var(--text-faint);
+}
+
+.panel-stats dd,
+.facts dd,
+.hover-facts dd {
+  margin: 1px 0 0;
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- side panel */
+
+.side-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  width: min(440px, 100vw);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  /* Opaque: over the bottom-left overlays on phones the translucent surface lets their text show through. */
+  background: linear-gradient(var(--surface-raised), var(--surface-raised)), var(--bg);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  animation: panel-in 180ms var(--ease);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+.panel-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.panel-head > :not(.panel-eyebrow, .panel-close) {
+  grid-column: 1 / -1;
+}
+
+.panel-eyebrow {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.panel-constellation {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.panel-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  padding: 0;
+  color: var(--text-faint);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.panel-close:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.panel-head h2 {
+  margin: var(--space-2) 0 0;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+.panel-match {
+  margin: var(--space-1) 0 0;
+  font-size: 14px;
+}
+
+.panel-context {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.panel-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: var(--space-4) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.panel-stats > div {
+  min-width: 0;
+  padding: var(--space-2) 10px;
+}
+
+.panel-stats > div + div {
+  border-left: 1px solid var(--border);
+}
+
+/* Two by two on phones, where four columns would cut "Half Volley" short. */
+@media (max-width: 480px) {
+  .panel-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .panel-stats > div:nth-child(odd) {
+    border-left: 0;
+  }
+  .panel-stats > div:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+}
+
+/* Compact segmented switch: media (video / replay) and the similarity view. */
+.panel-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.panel-seg button {
+  height: 24px;
+  padding: 0 var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  text-transform: capitalize;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition:
+    color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.panel-seg button:hover {
+  color: var(--text);
+}
+
+.panel-seg button.on {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.panel-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-md);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.panel-button:hover {
+  background: var(--surface-hover);
+}
+
+.panel-button.is-on {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+/* ---- media */
+
+.media-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.watch {
+  margin-left: auto;
+}
+
+.watch-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  text-decoration: none;
+  border-radius: 4px;
+  transition: color var(--dur) var(--ease);
+}
+
+.watch-link:hover {
+  color: var(--text);
+}
+
+.watch-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+}
+
+.watch-frame .clip-frame,
+.replay-large svg,
+.replay-large.replay-placeholder {
+  border-radius: var(--radius-sm);
+}
+
+/* ---- text */
+
+.description {
+  margin: var(--space-4) 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.panel-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-4);
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.panel-people strong {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+/* ---- sections */
+
+.panel-section {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.similar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The rows reuse the search result styles; pulled out so their text lines up with the panel's. */
+.neighbor-list {
+  margin: var(--space-2) -10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel-empty {
+  margin: 10px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+}
+
+/* ---------------------------------------------------------------- replay controls */
+
+.replay-controls {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+.replay-play {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease);
+}
+
+/* `.replay svg` sizes the pitch to the full width; the icon keeps its own size. */
+.replay .replay-play .icon {
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+}
+
+.replay-play:hover {
+  border-color: var(--accent-line);
+}
+
+.replay-controls input[type="range"] {
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+  background: none;
+  border: 0;
+}
+
+.replay-step-label {
+  grid-column: 2;
+  min-height: 1.4em;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+/* ---------------------------------------------------------------- hover card */
+
+.hover-card {
+  position: fixed;
+  z-index: 10;
+  padding: var(--space-3);
+  pointer-events: none;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  animation: hover-in 140ms var(--ease);
+}
+
+@keyframes hover-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.hover-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.hover-player {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hover-minute {
+  flex: none;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hover-teams {
+  margin: 2px 0 0;
+  font-size: var(--fs-md);
+}
+
+.hover-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 1px 0 10px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.clip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--clip);
+}
+
+.hover-media {
+  position: relative;
+}
+
+.replay-mini svg,
+.replay-mini.replay-placeholder {
+  border-radius: var(--radius-sm);
+}
+
+.hover-hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.hover-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}

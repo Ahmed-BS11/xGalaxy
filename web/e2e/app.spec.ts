@@ -46,7 +46,7 @@ test.describe("star map on the fixture bundle", () => {
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("heading", { level: 2 })).toHaveText(FIXTURE.row0Player);
     const replay = panel.getByTestId("replay-large");
-    await expect(replay.locator("svg")).toBeVisible();
+    await expect(replay.locator("svg[role=img]")).toBeVisible();
     await expect(panel).toContainText("fixture description");
     // Pause, then scrub to the end: the freeze frame is fully shown.
     await panel.getByTestId("replay-toggle").click();

@@ -18,6 +18,7 @@ import { FiltersPanel } from "./ui/Filters";
 import { HoverCard } from "./ui/HoverCard";
 import { SearchBar } from "./ui/SearchBar";
 import { SidePanel } from "./ui/SidePanel";
+import "./ui/splash.css";
 
 const params = new URLSearchParams(window.location.search);
 // Dev-only knobs: the stress layer and the stats overlay never ship to visitors by default.
@@ -73,17 +74,26 @@ export function App() {
 
   if (error) {
     return (
-      <main className="splash">
-        <h1>xGalaxy</h1>
-        <p className="error">Could not load the star map: {error}</p>
+      <main className="splash" role="alert">
+        <h1 className="splash-name">
+          <span className="brand-x">x</span>Galaxy
+        </h1>
+        <p className="splash-text">The star map could not be loaded.</p>
+        <p className="splash-detail">{error}</p>
+        <button type="button" className="splash-retry" onClick={() => window.location.reload()}>
+          Try again
+        </button>
       </main>
     );
   }
   if (!bundle) {
     return (
       <main className="splash" aria-busy="true">
-        <h1>xGalaxy</h1>
-        <p className="muted">Charting the sky…</p>
+        <h1 className="splash-name">
+          <span className="brand-x">x</span>Galaxy
+        </h1>
+        <p className="splash-text">Charting the sky</p>
+        <div className="splash-progress" role="progressbar" aria-label="Loading the star map" />
       </main>
     );
   }
@@ -92,8 +102,10 @@ export function App() {
       <Galaxy bundle={bundle} stress={STRESS} />
       <header className="topbar">
         <button type="button" className="brand" onClick={home} title="Back to the whole sky">
-          <span className="brand-name">xGalaxy</span>
-          <span className="brand-sub muted">
+          <span className="brand-name">
+            <span className="brand-x">x</span>Galaxy
+          </span>
+          <span className="brand-sub">
             {bundle.manifest.n_goals.toLocaleString()} goals · {bundle.meta.constellations.length} constellations
           </span>
         </button>

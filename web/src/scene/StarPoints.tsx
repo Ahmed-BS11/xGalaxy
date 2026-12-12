@@ -2,12 +2,13 @@
  * The goal stars: one THREE.Points over every bundle row.
  *
  * Hover and click raycast against this object (three's Points raycast with a
- * world-space threshold); the nearest star to the ray wins, preferring lit ones,
- * so dimmed stars behind a filtered set do not steal the pointer.
+ * world-space threshold) to gather candidates, then pick.ts chooses the star
+ * whose drawn sprite is under the pointer, preferring lit ones, so dimmed stars
+ * behind a filtered set do not steal the pointer.
  */
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { BufferAttribute, BufferGeometry, type Intersection, type Object3D, type Points } from "three";
+import { BufferAttribute, BufferGeometry, type Points } from "three";
 import type { InitialBundle } from "../bundle/loader";
 import { useClips } from "../state/clips";
 import { useLit } from "../state/derived";
@@ -16,6 +17,7 @@ import { SETTINGS } from "../settings";
 import { clusterColor } from "./colors";
 import { pilot } from "./pilot";
 import { marqueeBoost } from "./marquee";
+import { nearestStar } from "./pick";
 import { makeStarMaterial } from "./starMaterial";
 
 export function buildStarGeometry(
@@ -37,42 +39,23 @@ export function buildStarGeometry(
   return geometry;
 }
 
-interface StarHit {
-  index: number;
-  distanceToRay: number;
-}
-
 /** The goal stars' object name, for the flight rig's reticle picking. */
 export const STAR_LAYER_NAME = "goal-stars";
 
-/** Nearest star to the ray among the hits, preferring lit stars over dimmed ones. */
-export function nearestStar(
-  intersections: readonly Intersection[],
-  object: Object3D | null,
+function pickStar(
+  e: ThreeEvent<PointerEvent | MouseEvent>,
+  object: Points | null,
   lit: Uint8Array | null,
+  size: { width: number; height: number },
 ): number | null {
-  let best: StarHit | null = null;
-  let bestLit = false;
-  for (const hit of intersections) {
-    if (hit.object !== object || hit.index === undefined) continue;
-    const isLit = lit ? lit[hit.index] === 1 : true;
-    const d = hit.distanceToRay ?? Infinity;
-    if (!best || (isLit && !bestLit) || (isLit === bestLit && d < best.distanceToRay)) {
-      best = { index: hit.index, distanceToRay: d };
-      bestLit = isLit;
-    }
-  }
-  return best ? best.index : null;
-}
-
-function pickStar(e: ThreeEvent<PointerEvent | MouseEvent>, object: Points | null, lit: Uint8Array | null): number | null {
-  return nearestStar(e.intersections, object, lit);
+  return nearestStar(e.intersections, object, lit, { camera: e.camera, pointer: e.pointer, ...size });
 }
 
 export function StarPoints({ bundle }: { bundle: InitialBundle }) {
   const ref = useRef<Points>(null);
   const dpr = useThree((s) => s.viewport.dpr);
   const raycaster = useThree((s) => s.raycaster);
+  const size = useThree((s) => s.size);
   const geometry = useMemo(() => buildStarGeometry(bundle), [bundle]);
   const material = useMemo(() => makeStarMaterial(dpr), [dpr]);
   const lit = useLit();
@@ -136,7 +119,7 @@ export function StarPoints({ bundle }: { bundle: InitialBundle }) {
       onPointerMove={(e) => {
         // With the mouse locked the reticle picks (CameraRig); a drag-look is not a hover.
         if (pilot.locked || pilot.dragging) return;
-        const row = pickStar(e, ref.current, lit);
+        const row = pickStar(e, ref.current, lit, size);
         if (row === null) return;
         e.stopPropagation();
         const cur = useApp.getState().hover;
@@ -151,7 +134,7 @@ export function StarPoints({ bundle }: { bundle: InitialBundle }) {
       onClick={(e) => {
         // A press that turned into a drag-look, or a reticle pick, is not a click on a star.
         if (pilot.locked || pilot.dragged || e.delta > SETTINGS.flight.dragThresholdPx) return;
-        const row = pickStar(e, ref.current, lit);
+        const row = pickStar(e, ref.current, lit, size);
         if (row === null) return;
         e.stopPropagation();
         select(row);

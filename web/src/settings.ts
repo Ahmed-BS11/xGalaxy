@@ -122,8 +122,20 @@ export const SETTINGS = {
     fadeNear: 6000,
     fadeFar: 26_000,
     fadeMin: 0.35,
-    /** Raycast threshold in world units: the same share of the star spacing as before scaling. */
+    /**
+     * Raycast threshold in world units: it only gathers candidate stars near the
+     * ray, which are then ranked on screen (scene/pick.ts). It must reach the edge
+     * of the largest sprite: maxSizePx / 2 at depth d is ~0.13 d units on a 900 px
+     * tall view, under 64 up to d ~ 500, where sprites are already small.
+     */
     pickThreshold: 1.6 * WORLD_SCALE,
+    /**
+     * The pointer is on a star within its drawn sprite, or within this radius (CSS
+     * px) of its centre for sprites smaller than that, so a 2 px far star is still
+     * an easy target; about the reach the world-space threshold gave stars across
+     * the home view.
+     */
+    pickMinPx: 8,
     /** Far background stars, purely decorative; they ride with the camera so they are never reached. */
     backgroundCount: 4000,
     backgroundRadius: 150_000,

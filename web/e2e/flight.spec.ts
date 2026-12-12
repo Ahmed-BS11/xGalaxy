@@ -1,4 +1,4 @@
-import { expect, starPosition, test, waitForSky } from "./fixtures";
+import { FIXTURE, expect, starPosition, test, waitForSky } from "./fixtures";
 
 type Pose = { position: [number, number, number]; forward: [number, number, number] };
 
@@ -163,6 +163,71 @@ test.describe("first-person flight", () => {
     const nearer = await pose(page);
     const moved = [0, 1, 2].map((k) => nearer.position[k]! - near.position[k]!);
     expect(dot(moved, near.forward)).toBeGreaterThan(0);
+  });
+
+  test("right next to a star, a click still opens the far goal under the pointer and flies up to it", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    const p = await starPosition(page, 0);
+    await page.mouse.move(p.x, p.y, { steps: 2 });
+    await page.mouse.click(p.x, p.y);
+    await expect(page.getByTestId("side-panel")).toBeVisible();
+    await settled(page);
+    await page.getByTestId("close-panel").click();
+    await expect(page.getByTestId("side-panel")).toBeHidden();
+    // Fly on at the slowest cruise until star 0 is a few units away: it is then
+    // nearer the ray through any pixel than a far star is to the ray through its own.
+    const star0 = await page.evaluate(() => window.__xgalaxy!.starWorld(0));
+    const toStar0 = async () => {
+      const at = (await pose(page)).position;
+      return Math.hypot(at[0] - star0[0], at[1] - star0[1], at[2] - star0[2]);
+    };
+    for (let i = 0; i < 12; i++) await page.keyboard.press("Minus");
+    await page.keyboard.down("KeyW");
+    await expect.poll(toStar0, { timeout: 30_000, intervals: [50] }).toBeLessThan(8);
+    await page.keyboard.up("KeyW");
+    await settled(page);
+    expect(await toStar0()).toBeLessThan(15);
+
+    // Turn toward the nearest other star in front by grabbing the sky (the sky
+    // moves about three times as far as the cursor), keeping star 0 close by.
+    const ahead = await page.evaluate(() => {
+      const h = window.__xgalaxy!;
+      let best: { x: number; y: number } | null = null;
+      for (let r = 1; r < h.nGoals; r++) {
+        const s = h.starScreen(r);
+        if (s && (!best || Math.hypot(s.x - 640, s.y - 400) < Math.hypot(best.x - 640, best.y - 400))) best = s;
+      }
+      return best;
+    });
+    expect(ahead).not.toBeNull();
+    const from = { x: 640, y: 400 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + (640 - ahead!.x) / 3, from.y + (400 - ahead!.y) / 3, { steps: 12 });
+    await page.mouse.up();
+    await settled(page);
+    expect(await toStar0()).toBeLessThan(15);
+
+    const target = await page.evaluate(() => {
+      const h = window.__xgalaxy!;
+      for (let r = 1; r < h.nGoals; r++) {
+        const s = h.starScreen(r);
+        if (s && s.x > 40 && s.x < 760 && s.y > 80 && s.y < 720) return { row: r, ...s };
+      }
+      return null;
+    });
+    expect(target).not.toBeNull();
+    const { row, x, y } = target!;
+    await page.mouse.move(x + 2, y, { steps: 2 });
+    await page.mouse.click(x + 2, y);
+    await expect(page.getByTestId("side-panel")).toBeVisible();
+    await expect.poll(() => new URL(page.url()).searchParams.get("goal")).toBe(FIXTURE.goalIds[row]);
+    // A far goal is flown up to: the camera ends focusDistance (160) from it.
+    await settled(page);
+    const at = (await pose(page)).position;
+    const s = await page.evaluate((r) => window.__xgalaxy!.starWorld(r), row);
+    expect(Math.hypot(at[0] - s[0], at[1] - s[1], at[2] - s[2])).toBeLessThan(165);
   });
 });
 

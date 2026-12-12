@@ -25,6 +25,8 @@ export interface XGalaxyTestHandle {
   neighborSegments(): number;
   fps(): number;
   rowOf(goalId: string): number;
+  /** World position of a star (bundle position after scaling and the constellation pull). */
+  starWorld(row: number): [number, number, number];
   /** Camera position and unit forward vector, for flight tests. */
   pose(): { position: [number, number, number]; forward: [number, number, number] };
 }
@@ -71,6 +73,7 @@ export function TestHooks({ bundle }: { bundle: InitialBundle }) {
         return lines ? lines.geometry.getAttribute("position").count / 2 : 0;
       },
       fps: () => fpsMeter.fps,
+      starWorld: (row) => [bundle.positions[row * 3]!, bundle.positions[row * 3 + 1]!, bundle.positions[row * 3 + 2]!],
       rowOf: (goalId) => bundle.meta.goal_ids.indexOf(goalId),
       pose() {
         const f = camera.getWorldDirection(new Vector3());

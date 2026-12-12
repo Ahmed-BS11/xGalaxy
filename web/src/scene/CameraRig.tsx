@@ -37,7 +37,8 @@ import {
   type Look,
 } from "./flight";
 import { pilot } from "./pilot";
-import { STAR_LAYER_NAME, nearestStar } from "./StarPoints";
+import { nearestStar } from "./pick";
+import { STAR_LAYER_NAME } from "./StarPoints";
 
 /** Radius of the origin-centred sphere holding `quantile` of the stars. */
 export function quantileRadius(positions: Float32Array, quantile: number): number {
@@ -120,6 +121,9 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
+  const size = useThree((s) => s.size);
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
   const request = useApp((s) => s.camera);
   const lit = useLit();
   const litRef = useRef(lit);
@@ -388,7 +392,8 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
       if (!stars) return;
       t.ray.params.Points = { threshold: SETTINGS.stars.pickThreshold };
       t.ray.setFromCamera(t.centre, camera);
-      const row = nearestStar(t.ray.intersectObject(stars, false), stars, litRef.current);
+      const view = { camera, pointer: t.centre, width: sizeRef.current.width, height: sizeRef.current.height };
+      const row = nearestStar(t.ray.intersectObject(stars, false), stars, litRef.current, view);
       const { hover, setHover } = useApp.getState();
       if (row === null) {
         if (hover) setHover(null);

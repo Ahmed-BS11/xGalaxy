@@ -9,6 +9,7 @@ interface Window {
     neighborSegments(): number;
     fps(): number;
     rowOf(goalId: string): number;
+    starWorld(row: number): [number, number, number];
     pose(): { position: [number, number, number]; forward: [number, number, number] };
   };
 }

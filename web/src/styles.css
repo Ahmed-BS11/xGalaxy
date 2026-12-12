@@ -322,6 +322,8 @@ kbd {
 .search {
   position: relative;
   flex: 1;
+  /* A flex item defaults to its content width: without this the box overflows narrow screens. */
+  min-width: 0;
   max-width: 580px;
   margin: 0 auto;
 }

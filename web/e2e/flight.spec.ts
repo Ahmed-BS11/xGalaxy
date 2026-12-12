@@ -95,7 +95,7 @@ test.describe("first-person flight", () => {
     await expect(page.getByTestId("side-panel")).toBeHidden();
   });
 
-  test("dragging turns the view, and a drag does not select a star", async ({ app: page }) => {
+  test("dragging grabs the sky, and a drag does not select a star", async ({ app: page }) => {
     await page.goto("./");
     await waitForSky(page);
     const before = await pose(page);
@@ -107,6 +107,8 @@ test.describe("first-person flight", () => {
     await page.waitForTimeout(400);
     const after = await pose(page);
     expect(dot(before.forward, after.forward)).toBeLessThan(0.97);
+    // The star under the cursor followed it to the right, as on a map.
+    await expect.poll(async () => (await starPosition(page, 0)).x - p.x, { timeout: 4000 }).toBeGreaterThan(100);
     // Same seat, new heading.
     expect(dist(before, after)).toBeLessThan(1);
     await expect(page.getByTestId("side-panel")).toBeHidden();

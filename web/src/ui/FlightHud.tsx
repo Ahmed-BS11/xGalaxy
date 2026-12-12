@@ -18,7 +18,7 @@ const CONTROLS: readonly [string, string][] = [
   ["Hold left button", "fly forward; move the mouse to steer, add Shift to boost"],
   ["Mouse wheel", "glide forward · back"],
   ["+ / −", "cruise speed"],
-  ["Drag", "look around"],
+  ["Drag", "look around: the sky follows the cursor"],
   ["L", "lock the mouse to steer; the reticle picks stars (Esc frees it)"],
   ["Click a star", "fly to it and open its details"],
   ["H", "fly back home"],

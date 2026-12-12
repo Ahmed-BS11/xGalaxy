@@ -31,7 +31,7 @@ function useBundle(): void {
     client
       .loadInitial()
       .then((loaded) => {
-        const bundle = toWorld(loaded, SETTINGS.world.scale);
+        const bundle = toWorld(loaded, SETTINGS.world.scale, SETTINGS.world.clusterPull);
         setBundle(client, bundle);
         const link = parseLink(window.location.search);
         if (link.goalId) {

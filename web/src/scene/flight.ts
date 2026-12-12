@@ -97,6 +97,15 @@ export function turnLook(look: Look, dxPx: number, dyPx: number, sensitivity: nu
   return { yaw: look.yaw - dxPx * sensitivity, pitch: Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch)) };
 }
 
+/**
+ * Pointer travel to hand to turnLook for a drag. Grabbing the sky reverses it, so
+ * the stars under the cursor follow it as on a map (drag right, the view turns
+ * left); steering, as while holding the button to fly, keeps the first-person sign.
+ */
+export function dragTurn(dxPx: number, dyPx: number, grabsSky: boolean): [number, number] {
+  return grabsSky ? [-dxPx, -dyPx] : [dxPx, dyPx];
+}
+
 export function smoothLook(current: Look, target: Look, rate: number, dt: number): Look {
   return { yaw: approach(current.yaw, target.yaw, rate, dt), pitch: approach(current.pitch, target.pitch, rate, dt) };
 }

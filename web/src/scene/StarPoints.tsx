@@ -15,16 +15,20 @@ import { useApp } from "../state/store";
 import { SETTINGS } from "../settings";
 import { clusterColor } from "./colors";
 import { pilot } from "./pilot";
+import { marqueeBoost } from "./marquee";
 import { makeStarMaterial } from "./starMaterial";
 
-export function buildStarGeometry(bundle: Pick<InitialBundle, "positions" | "brightness" | "size" | "cluster">): BufferGeometry {
+export function buildStarGeometry(
+  bundle: Pick<InitialBundle, "positions" | "brightness" | "size" | "cluster" | "meta">,
+): BufferGeometry {
   const n = bundle.brightness.length;
+  const { size, brightness } = marqueeBoost(bundle);
   const geometry = new BufferGeometry();
   const colors = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) colors.set(clusterColor(bundle.cluster[i]!), i * 3);
   geometry.setAttribute("position", new BufferAttribute(bundle.positions, 3));
-  geometry.setAttribute("aBrightness", new BufferAttribute(bundle.brightness, 1));
-  geometry.setAttribute("aSize", new BufferAttribute(bundle.size, 1));
+  geometry.setAttribute("aBrightness", new BufferAttribute(brightness, 1));
+  geometry.setAttribute("aSize", new BufferAttribute(size, 1));
   geometry.setAttribute("aColor", new BufferAttribute(colors, 3));
   geometry.setAttribute("aLit", new BufferAttribute(new Float32Array(n).fill(1), 1));
   geometry.setAttribute("aHighlight", new BufferAttribute(new Float32Array(n), 1));

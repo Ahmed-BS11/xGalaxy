@@ -5,6 +5,7 @@ interface Window {
     nGoals: number;
     starScreen(row: number): { x: number; y: number } | null;
     clipStars(): number;
+    litStars(): number[];
     neighborSegments(): number;
     fps(): number;
     rowOf(goalId: string): number;

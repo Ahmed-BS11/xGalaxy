@@ -269,6 +269,15 @@ export const SETTINGS = {
     /** Options rendered in a filter's list at once; typing narrows the rest. */
     maxOptions: 60,
   },
+  technique: {
+    /**
+     * Picking a technique frames only the constellation holding the most of its
+     * lit goals when that constellation holds at least this share of them, so the
+     * camera lands beside the cluster instead of backing out over strays; below
+     * it (a technique spread over the sky) every lit goal is framed.
+     */
+    focusMinShare: 0.5,
+  },
   hover: {
     /** Delay before the hover card opens, so sweeping the mouse does not fetch every shard. */
     delayMs: 60,

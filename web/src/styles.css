@@ -748,20 +748,71 @@ kbd {
   color: var(--text-faint);
 }
 
-.choices {
+/* ---------------------------------------------------------------- technique strip */
+
+/*
+ * Centred under the search bar on the filters' row, clear of the filters
+ * toggle on the left; it moves out of the side panel's way while a goal is open.
+ */
+.technique-dock {
+  position: absolute;
+  top: 76px;
+  left: 260px;
+  right: 260px;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
+  justify-content: center;
+  pointer-events: none;
+  container-type: inline-size;
 }
 
-.choice {
-  height: 26px;
-  padding: 0 10px;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  background: none;
+.technique-dock.is-beside-panel {
+  right: calc(min(440px, 100vw) + var(--space-4));
+}
+
+.technique-strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  pointer-events: auto;
+}
+
+.technique-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.technique-label {
+  flex: none;
+  padding: 0 var(--space-2) 0 9px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.technique {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  font-size: var(--fs-md);
+  line-height: 24px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition:
     color var(--dur) var(--ease),
@@ -769,15 +820,66 @@ kbd {
     background-color var(--dur) var(--ease);
 }
 
-.choice:hover {
+.technique:hover {
   color: var(--text);
-  border-color: var(--border-strong);
+  background: var(--surface-hover);
 }
 
-.choice.is-on {
+.technique:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.technique.is-on {
   color: var(--accent);
   background: var(--accent-soft);
   border-color: var(--accent-line);
+}
+
+.technique[aria-disabled="true"] {
+  color: var(--text-faint);
+  background: none;
+  cursor: default;
+}
+
+.technique-count {
+  font: var(--fs-xs) / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+
+.technique.is-on .technique-count {
+  color: inherit;
+  opacity: 0.7;
+}
+
+/*
+ * Too narrow for the whole strip with counts (about 910 px on the full data):
+ * drop the counts first, so every name fits beside the side panel and on
+ * mid-size screens; the counts stay in each choice's accessible name.
+ */
+@container (max-width: 910px) {
+  .technique-count {
+    display: none;
+  }
+}
+
+/* Narrower: start beside the filters toggle and use the rest of the row. */
+@media (max-width: 1180px) {
+  .technique-dock {
+    right: var(--space-4);
+    justify-content: flex-start;
+  }
+}
+
+/* Phones: a row of its own under the filters toggle, scrolled sideways. */
+@media (max-width: 720px) {
+  .technique-dock,
+  .technique-dock.is-beside-panel {
+    top: 108px;
+    left: var(--space-4);
+    right: var(--space-4);
+  }
 }
 
 .filters-foot {

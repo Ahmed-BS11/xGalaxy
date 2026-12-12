@@ -18,6 +18,7 @@ import { FiltersPanel } from "./ui/Filters";
 import { HoverCard } from "./ui/HoverCard";
 import { SearchBar } from "./ui/SearchBar";
 import { SidePanel } from "./ui/SidePanel";
+import { TechniqueDock } from "./ui/TechniqueDock";
 import "./ui/splash.css";
 
 const params = new URLSearchParams(window.location.search);
@@ -111,6 +112,8 @@ export function App() {
         </button>
         <SearchBar bundle={bundle} />
       </header>
+      {/* Before the filters in the DOM, so the open filters panel paints over the strip on phones. */}
+      <TechniqueDock bundle={bundle} />
       <FiltersPanel bundle={bundle} />
       <ClipTour />
       <footer className="legend">

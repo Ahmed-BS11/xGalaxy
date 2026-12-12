@@ -19,6 +19,8 @@ export interface XGalaxyTestHandle {
   starScreen(row: number): { x: number; y: number } | null;
   /** Stars currently marked as having a clip (the aClip attribute of the star layer). */
   clipStars(): number;
+  /** Rows drawn at full brightness (the aLit attribute of the star layer); the rest are dimmed. */
+  litStars(): number[];
   /** Segments currently drawn by Find similar. */
   neighborSegments(): number;
   fps(): number;
@@ -56,6 +58,13 @@ export function TestHooks({ bundle }: { bundle: InitialBundle }) {
         let n = 0;
         for (let i = 0; i < attr.count; i++) if (attr.getX(i) > 0) n++;
         return n;
+      },
+      litStars() {
+        const stars = scene.getObjectByName("goal-stars") as Points | undefined;
+        const attr = stars?.geometry.getAttribute("aLit");
+        const rows: number[] = [];
+        if (attr) for (let i = 0; i < attr.count; i++) if (attr.getX(i) > 0) rows.push(i);
+        return rows;
       },
       neighborSegments() {
         const lines = scene.getObjectByName("neighbor-lines") as LineSegments | undefined;

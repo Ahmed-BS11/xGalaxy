@@ -363,7 +363,7 @@ test.describe("star map on the fixture bundle", () => {
     await expect(page.getByTestId("filters-toggle")).not.toContainText("goals");
   });
 
-  test("filter fields are keyboard comboboxes and choice rows", async ({ app: page }) => {
+  test("filter fields are keyboard comboboxes", async ({ app: page }) => {
     await page.goto("./");
     await waitForSky(page);
     await page.getByTestId("filters-toggle").click();
@@ -377,10 +377,52 @@ test.describe("star map on the fixture bundle", () => {
     await team.press("Enter");
     await expect(team).toHaveValue("Senegal");
     await expect(page.getByText("2 of 7 goals")).toBeVisible();
-    await page.getByTestId("filter-technique").getByRole("radio", { name: "Volley", exact: true }).click();
+    // The technique strip narrows the same filter set the panel counts.
+    await page.getByTestId("technique-dock").getByRole("button", { name: /^Volley,/ }).click();
     await expect(page.getByText("1 of 7 goals")).toBeVisible();
+    // Reset clears the panel's fields; the technique stays picked.
     await page.getByRole("button", { name: "Reset" }).click();
-    await expect(page.getByText("7 of 7 goals")).toBeVisible();
+    await expect(page.getByText("2 of 7 goals")).toBeVisible();
     await expect(team).toHaveValue("");
+  });
+
+  test("picking a technique lights its goals and flies to them", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    const dock = page.getByTestId("technique-dock");
+    // Rarest first, with how many goals each lights.
+    await expect(dock.getByRole("button")).toHaveText(["Any7", "Half Volley2", "Volley2", "Normal3"]);
+    const start = await page.evaluate(() => window.__xgalaxy!.pose().position);
+    const volley = dock.getByRole("button", { name: /^Volley,/ });
+    await volley.click();
+    await expect(volley).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => page.evaluate(() => window.__xgalaxy!.litStars())).toEqual([1, 3]);
+    // The camera flies to the volleys and ends with both of them on screen.
+    await expect
+      .poll(async () => {
+        const now = await page.evaluate(() => window.__xgalaxy!.pose().position);
+        return Math.hypot(now[0] - start[0], now[1] - start[1], now[2] - start[2]);
+      })
+      .toBeGreaterThan(1);
+    await page.waitForTimeout(3500);
+    const size = page.viewportSize()!;
+    for (const row of [1, 3]) {
+      const p = await page.evaluate((r) => window.__xgalaxy!.starScreen(r), row);
+      expect(p).not.toBeNull();
+      expect(p!.x).toBeGreaterThan(0);
+      expect(p!.x).toBeLessThan(size.width);
+      expect(p!.y).toBeGreaterThan(0);
+      expect(p!.y).toBeLessThan(size.height);
+    }
+    // Picking it again lifts the filter; arrows move between choices and Enter picks.
+    await volley.click();
+    await expect(volley).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => page.evaluate(() => window.__xgalaxy!.litStars().length)).toBe(7);
+    await volley.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(dock.getByRole("button", { name: /^Normal,/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dock.getByRole("button", { name: /^Normal,/ })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => page.evaluate(() => window.__xgalaxy!.litStars())).toEqual([0, 2, 4]);
   });
 });

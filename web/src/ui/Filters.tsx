@@ -2,9 +2,10 @@
  * Filter controls. Non-matching stars dim to 10% rather than disappearing, so
  * the shape of the sky stays readable while a subset is lit.
  *
- * Every field is a searchable combobox except technique, whose handful of
- * values reads faster as a row of choices. Active filters stay visible as
- * removable pills while the panel is collapsed, beside a live goal count.
+ * Every field is a searchable combobox. Technique is not here: it has its own
+ * strip under the search bar (TechniqueDock), which also flies to its goals.
+ * Active filters stay visible as removable pills while the panel is collapsed,
+ * beside a live goal count of every constraint, technique included.
  */
 import { useMemo, useState } from "react";
 import type { InitialBundle } from "../bundle/loader";
@@ -23,41 +24,21 @@ const LABEL: Record<FilterField, string> = {
   play_pattern: "Play pattern",
 };
 
-/** Fields shown as a row of choices rather than a combobox. */
-const CHOICE_FIELDS: ReadonlySet<FilterField> = new Set(["technique"]);
-
-function Choices({ field, values }: { field: FilterField; values: readonly string[] }) {
-  const current = useApp((s) => s.filters[field]);
-  const setFilter = useApp((s) => s.setFilter);
-  const choice = (label: string, value: number | undefined) => (
-    <button
-      key={label}
-      type="button"
-      role="radio"
-      aria-checked={current === value}
-      className={`choice ${current === value ? "is-on" : ""}`}
-      onClick={() => setFilter(field, value)}
-    >
-      {label}
-    </button>
-  );
-  return (
-    <div className="choices" role="radiogroup" aria-label={LABEL[field]} data-testid={`filter-${field}`}>
-      {choice("Any", undefined)}
-      {values.map((v, i) => choice(v, i))}
-    </div>
-  );
-}
+/** Fields this panel owns; technique belongs to the technique strip. */
+const PANEL_FIELDS = FILTER_FIELDS.filter((f) => f !== "technique");
 
 export function FiltersPanel({ bundle }: { bundle: InitialBundle }) {
   const filters = useApp((s) => s.filters);
   const setFilter = useApp((s) => s.setFilter);
-  const clearFilters = useApp((s) => s.clearFilters);
   const allowed = useAllowed();
   const [open, setOpen] = useState(false);
   const count = useMemo(() => (allowed ? allowed.reduce((a, b) => a + b, 0) : 0), [allowed]);
-  const activeFields = FILTER_FIELDS.filter((f) => filters[f] !== undefined);
+  const activeFields = PANEL_FIELDS.filter((f) => filters[f] !== undefined);
   const total = bundle.manifest.n_goals;
+  // Reset clears this panel's fields only; the technique strip keeps its own choice.
+  const reset = (): void => {
+    for (const f of activeFields) setFilter(f, undefined);
+  };
   return (
     <section className={`filters ${open ? "is-open" : ""}`} aria-label="Filters">
       <button
@@ -101,28 +82,21 @@ export function FiltersPanel({ bundle }: { bundle: InitialBundle }) {
       ) : null}
       {open ? (
         <div className="filters-body" id="filters-body">
-          {FILTER_FIELDS.map((field) => {
-            const values = bundle.meta.vocab[field];
-            return (
-              <div key={field} className="filter">
-                <span className="filter-label">{LABEL[field]}</span>
-                {CHOICE_FIELDS.has(field) ? (
-                  <Choices field={field} values={values} />
-                ) : (
-                  <Combobox
-                    label={LABEL[field]}
-                    options={values}
-                    value={filters[field]}
-                    onChange={(v) => setFilter(field, v)}
-                    testId={`filter-${field}`}
-                  />
-                )}
-              </div>
-            );
-          })}
+          {PANEL_FIELDS.map((field) => (
+            <div key={field} className="filter">
+              <span className="filter-label">{LABEL[field]}</span>
+              <Combobox
+                label={LABEL[field]}
+                options={bundle.meta.vocab[field]}
+                value={filters[field]}
+                onChange={(v) => setFilter(field, v)}
+                testId={`filter-${field}`}
+              />
+            </div>
+          ))}
           <div className="filters-foot">
             <span className="muted">{`${count.toLocaleString()} of ${total.toLocaleString()} goals`}</span>
-            <button type="button" className="link-button" onClick={clearFilters} disabled={activeFields.length === 0}>
+            <button type="button" className="link-button" onClick={reset} disabled={activeFields.length === 0}>
               Reset
             </button>
           </div>

@@ -341,8 +341,38 @@ test.describe("star map on the fixture bundle", () => {
     await page.goto("./");
     await waitForSky(page);
     await page.getByTestId("filters-toggle").click();
-    await page.getByTestId("filter-competition").selectOption({ label: "FIFA World Cup" });
+    const competition = page.getByTestId("filter-competition");
+    await competition.click();
+    await competition.fill("world");
+    await page.getByRole("option", { name: "FIFA World Cup" }).click();
+    await expect(competition).toHaveValue("FIFA World Cup");
     await expect(page.getByText("3 of 7 goals")).toBeVisible();
     await expect(page.getByTestId("filters-toggle")).toContainText("3 goals");
+    // The active filter stays visible as a pill once the panel is closed, and removing it lifts the filter.
+    await page.getByTestId("filters-toggle").click();
+    await expect(page.getByText("3 of 7 goals")).toBeHidden();
+    await page.getByRole("button", { name: "Remove the competition filter" }).click();
+    await expect(page.getByTestId("filters-toggle")).not.toContainText("goals");
+  });
+
+  test("filter fields are keyboard comboboxes and choice rows", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    await page.getByTestId("filters-toggle").click();
+    const team = page.getByTestId("filter-team");
+    await team.focus();
+    await team.pressSequentially("en");
+    // "England" starts with the text, so it comes before "Senegal", which only contains it.
+    await expect(page.getByRole("option")).toHaveText(["England", "Senegal"]);
+    // Typing makes the first match active; one step down is Senegal.
+    await team.press("ArrowDown");
+    await team.press("Enter");
+    await expect(team).toHaveValue("Senegal");
+    await expect(page.getByText("2 of 7 goals")).toBeVisible();
+    await page.getByTestId("filter-technique").getByRole("radio", { name: "Volley", exact: true }).click();
+    await expect(page.getByText("1 of 7 goals")).toBeVisible();
+    await page.getByRole("button", { name: "Reset" }).click();
+    await expect(page.getByText("7 of 7 goals")).toBeVisible();
+    await expect(team).toHaveValue("");
   });
 });

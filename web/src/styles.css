@@ -224,15 +224,21 @@ button {
 }
 
 .link-button {
+  padding: 0;
+  font-size: inherit;
+  color: var(--accent);
   background: none;
   border: 0;
-  color: var(--accent-2);
   cursor: pointer;
-  padding: 0;
+}
+
+.link-button:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .link-button:disabled {
-  color: var(--muted);
+  color: var(--text-faint);
   cursor: default;
 }
 
@@ -261,21 +267,32 @@ input,
 select {
   font: inherit;
   color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   padding: 6px 10px;
   outline: none;
+  transition: border-color var(--dur) var(--ease);
+}
+
+input:hover,
+select:hover {
+  border-color: var(--border-strong);
 }
 
 input:focus,
 select:focus {
-  border-color: rgba(143, 196, 255, 0.55);
+  border-color: var(--accent-line);
 }
 
-button:focus-visible {
-  outline: 2px solid var(--accent-2);
+/* One focus ring for every control, shown for keyboard focus only. */
+:focus-visible {
+  outline: 2px solid var(--accent-line);
   outline-offset: 2px;
+}
+
+input:focus-visible {
+  outline: none;
 }
 
 /* ---------------------------------------------------------------- keys */
@@ -618,50 +635,223 @@ kbd {
 .filters {
   position: absolute;
   top: 76px;
-  left: 16px;
-  width: 250px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 268px;
+  max-width: calc(100vw - 2 * var(--space-4));
+  pointer-events: none;
 }
 
-.filters:not(.open) {
-  width: auto;
+.filters > * {
+  pointer-events: auto;
 }
 
 .filters-toggle {
-  width: 100%;
-  background: none;
-  border: 0;
-  padding: 8px 12px;
-  text-align: left;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 34px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.filters-toggle:hover,
+.filters.is-open .filters-toggle {
+  border-color: var(--border-strong);
+  background: var(--surface-raised);
+}
+
+.filters-toggle > .icon {
+  color: var(--text-muted);
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
+  color: #1c1608;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+  font-variant-numeric: tabular-nums;
+}
+
+.filters-count {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.filters-chevron {
+  color: var(--text-faint);
+  transition: transform var(--dur) var(--ease);
+}
+
+.filters-chevron.is-up {
+  transform: rotate(180deg);
+}
+
+.filters-pills .pill {
+  background: var(--surface-raised);
+  border-color: var(--accent-line);
 }
 
 .filters-body {
   display: grid;
-  gap: 8px;
-  padding: 0 12px 12px;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  animation: drop-in var(--dur) var(--ease);
 }
 
 .filter {
   display: grid;
-  gap: 3px;
-  font-size: 12px;
-  color: var(--muted);
+  gap: 6px;
 }
 
-.filter input,
-.filter select {
+.filter-label {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.combo {
+  position: relative;
+}
+
+.combo input {
   width: 100%;
+  height: 32px;
+  padding: 0 30px 0 10px;
+  font-size: var(--fs-md);
+}
+
+.combo input::placeholder {
+  color: var(--text-faint);
+}
+
+.combo-chevron,
+.combo-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  color: var(--text-faint);
+}
+
+.combo-chevron {
+  pointer-events: none;
+}
+
+.combo-clear {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.combo-clear:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.combo-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-1);
+  /* Opaque: the list overlaps the fields below it. */
+  background: #0e1221;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.combo-list .option {
+  min-height: 30px;
+  padding: 5px var(--space-2);
+}
+
+.option.is-current {
+  color: var(--accent);
+}
+
+.combo-more {
+  padding: 6px var(--space-2) var(--space-1);
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.choice {
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition:
+    color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.choice:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.choice.is-on {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
 }
 
 .filters-foot {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  font-size: 12px;
-  padding-top: 4px;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------------------------------------------------------------- hover card */

@@ -303,9 +303,17 @@ test.describe("star map on the fixture bundle", () => {
     await expect(results.getByTestId("search-result")).toHaveCount(4);
     await expect(results.getByTestId("search-result").first()).toContainText(FIXTURE.row0Player);
     await expect(results).toContainText("least likely first");
-    // Clicking a result opens it.
+    // Clicking a result opens it and folds the results away; focusing the input brings them back.
     await results.getByTestId("search-result").first().click();
     await expect(page.getByTestId("side-panel")).toBeVisible();
+    await expect(results).toBeHidden();
+    await input.focus();
+    await expect(results.getByTestId("search-result")).toHaveCount(4);
+    // Escape folds them too, and a click on the focused input reopens them.
+    await input.press("Escape");
+    await expect(results).toBeHidden();
+    await input.click();
+    await expect(results).toBeVisible();
   });
 
   test("football words and constellations give instant results", async ({ app: page }) => {

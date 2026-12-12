@@ -9,8 +9,11 @@
  * results simply stay. The dropdown offers example queries and the
  * constellations when empty, and names to complete while typing.
  *
- * `/` or Ctrl/Cmd+K focuses the input; Escape closes the list, then leaves the
- * input. Flight keys are ignored while typing (CameraRig checks the target).
+ * `/` or Ctrl/Cmd+K focuses the input; Escape closes the list, then the
+ * results, then leaves the input. Picking a goal (from the results or the sky)
+ * folds the results away so they do not sit beside the side panel; focusing the
+ * input brings them back. Flight keys are ignored while typing (CameraRig
+ * checks the target).
  */
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { InitialBundle } from "../bundle/loader";
@@ -70,6 +73,7 @@ export function SearchBar({ bundle }: { bundle: InitialBundle }) {
   const patch = useApp((s) => s.patchSearch);
   const clear = useApp((s) => s.clearSearch);
   const select = useApp((s) => s.select);
+  const selected = useApp((s) => s.selected);
   const frame = useApp((s) => s.frame);
   const clips = useClips((s) => s.clips);
   const chipIndex = useMemo(
@@ -82,6 +86,8 @@ export function SearchBar({ bundle }: { bundle: InitialBundle }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  // The results stay in the store while folded away; only their list is hidden.
+  const [resultsOpen, setResultsOpen] = useState(true);
   const input = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
   const id = useId();
@@ -101,10 +107,16 @@ export function SearchBar({ bundle }: { bundle: InitialBundle }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // A goal opened by any route (a result, a star, the clips button) folds the results away.
+  useEffect(() => {
+    if (selected !== null) setResultsOpen(false);
+  }, [selected]);
+
   const run = (query: string): void => {
     const q = query.trim();
     setOpen(false);
     setActive(-1);
+    setResultsOpen(true);
     const token = ++seq.current;
     if (!q) {
       clear();
@@ -164,6 +176,8 @@ export function SearchBar({ bundle }: { bundle: InitialBundle }) {
   }, [trimmed, typing, text, constellations, suggestIndex]);
   const flat = groups.flatMap((g) => g.options);
   const expanded = open && flat.length > 0;
+  const n = search.results?.length ?? 0;
+  const showResults = search.results !== null && resultsOpen && !expanded;
 
   const choose = (o: Option): void => {
     if (o.kind === "suggestion") submit(applySuggestion(text, o.suggestion));
@@ -192,6 +206,8 @@ export function SearchBar({ bundle }: { bundle: InitialBundle }) {
       if (expanded) {
         setOpen(false);
         setActive(-1);
+      } else if (showResults) {
+        setResultsOpen(false);
       } else {
         input.current?.blur();
       }
@@ -272,8 +288,6 @@ export function SearchBar({ bundle }: { bundle: InitialBundle }) {
     );
   };
 
-  const n = search.results?.length ?? 0;
-  const showResults = search.results !== null && !expanded;
   return (
     <div className="search">
       <form onSubmit={onSubmit} role="search" className="search-box">
@@ -294,9 +308,12 @@ export function SearchBar({ bundle }: { bundle: InitialBundle }) {
           placeholder="Search goals, players, teams…"
           onFocus={() => {
             setOpen(true);
+            setResultsOpen(true);
             // On slow connections nothing was prefetched: the model starts loading now, quietly.
             if (client) void loadSemantic(client).catch(() => undefined);
           }}
+          // A click on the input that already has focus (after Escape) brings the results back too.
+          onMouseDown={() => setResultsOpen(true)}
           onBlur={() => {
             setOpen(false);
             setActive(-1);
@@ -382,7 +399,11 @@ export function SearchBar({ bundle }: { bundle: InitialBundle }) {
                 const s = summarize(bundle, r);
                 return (
                   <li key={r}>
-                    <button type="button" className="result" onClick={() => select(r)} data-testid="search-result">
+                    <button type="button" className="result" onClick={() => {
+                        select(r);
+                        // Re-opening the goal already open changes nothing in the store.
+                        setResultsOpen(false);
+                      }} data-testid="search-result">
                       <Dot cluster={bundle.cluster[r]!} />
                       <span className="result-main">
                         <span className="result-player">{s.player}</span>

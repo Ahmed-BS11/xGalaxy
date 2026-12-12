@@ -29,6 +29,13 @@ export interface XGalaxyTestHandle {
   starWorld(row: number): [number, number, number];
   /** Camera position and unit forward vector, for flight tests. */
   pose(): { position: [number, number, number]; forward: [number, number, number] };
+  /**
+   * Move the camera to a position, keeping its heading. Flight only ever adds
+   * steps to the position, so the next frame carries on from there; tests use it
+   * to reach an exact seat that a keyboard approach reaches only frame-timing
+   * permitting.
+   */
+  seat(position: [number, number, number]): void;
 }
 
 declare global {
@@ -78,6 +85,9 @@ export function TestHooks({ bundle }: { bundle: InitialBundle }) {
       pose() {
         const f = camera.getWorldDirection(new Vector3());
         return { position: camera.position.toArray() as [number, number, number], forward: f.toArray() as [number, number, number] };
+      },
+      seat(position) {
+        camera.position.set(...position);
       },
     };
     return () => {

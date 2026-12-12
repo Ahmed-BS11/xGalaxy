@@ -185,4 +185,15 @@ test.describe("controls overlay", () => {
     await page.getByTestId("help-toggle").click();
     await expect(help).toBeHidden();
   });
+
+  test("takes focus when it opens, closes on Escape and gives focus back", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    const help = page.getByTestId("flight-help");
+    await expect(help).toBeVisible();
+    await expect(help).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(help).toBeHidden();
+    await expect(page.getByTestId("help-toggle")).toBeFocused();
+  });
 });

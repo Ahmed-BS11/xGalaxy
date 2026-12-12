@@ -101,8 +101,8 @@ export function App() {
       </header>
       <FiltersPanel bundle={bundle} />
       <ClipTour />
-      <footer className="legend muted">
-        Each star is a goal. Brighter = less likely (1 − xG). Fly with WASD, drag to look, hover to replay, click for details.
+      <footer className="legend">
+        Each star is a goal; the brighter it shines, the less likely it was (1 − xG).
         <span className="credit"> Data: StatsBomb open data.</span>
       </footer>
       <FlightHud />

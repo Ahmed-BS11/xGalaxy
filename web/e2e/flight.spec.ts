@@ -95,6 +95,18 @@ test.describe("first-person flight", () => {
     await expect(page.getByTestId("side-panel")).toBeHidden();
   });
 
+  test("an unhurried click on a star still selects it", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    const p = await starPosition(page, 0);
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    // Longer than a quick tap, shorter than the hold that flies.
+    await page.waitForTimeout(200);
+    await page.mouse.up();
+    await expect(page.getByTestId("side-panel")).toBeVisible();
+  });
+
   test("dragging grabs the sky, and a drag does not select a star", async ({ app: page }) => {
     await page.goto("./");
     await waitForSky(page);

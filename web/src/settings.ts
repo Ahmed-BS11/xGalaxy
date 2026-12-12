@@ -169,8 +169,12 @@ export const SETTINGS = {
      * delivered in half the time.
      */
     wheelImpulse: 2,
-    /** Holding the left button this long (ms) without dragging thrusts forward; a shorter press is a click. */
-    holdThrustMs: 180,
+    /**
+     * Holding the left button this long (ms) without dragging thrusts forward; a
+     * shorter press is a click. Unhurried clicks, and touchpad clicks, often last
+     * 150-220 ms, so a shorter delay turned them into a nudge forward.
+     */
+    holdThrustMs: 250,
     /** Velocity response while thrusting (1/s): about 0.3 s to reach cruise. */
     accelRate: 3.2,
     /**

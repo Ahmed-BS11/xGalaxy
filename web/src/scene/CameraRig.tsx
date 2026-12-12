@@ -230,7 +230,7 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
       if (pilot.locked) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       pilot.dragged = false;
-      if (e.pointerType === "mouse") r.press = { at: performance.now(), lookOnly: false, thrusting: false };
+      if (e.pointerType === "mouse") r.press = { at: e.timeStamp, lookOnly: false, thrusting: false };
       r.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY });
       if (r.pointers.size === 2) {
         const [a, b] = [...r.pointers.values()];
@@ -267,6 +267,13 @@ export function CameraRig({ bundle }: { bundle: InitialBundle }) {
       if (pilot.dragging) turn(...dragTurn(dx, dy, flight.dragGrabsSky && !r.press?.thrusting));
     };
     const onPointerUp = (e: PointerEvent) => {
+      const press = e.pointerType === "mouse" ? r.press : null;
+      // The frame that starts the hold-to-fly can run before a release already
+      // queued behind a slow frame is handled: a press whose own release came
+      // before the hold delay, without a drag, is still a click.
+      if (press?.thrusting && !press.lookOnly && !pilot.dragging && e.timeStamp - press.at < flight.holdThrustMs) {
+        pilot.dragged = false;
+      }
       r.pointers.delete(e.pointerId);
       if (r.pointers.size < 2) r.pinch = null;
       if (r.pointers.size === 0) pilot.dragging = false;

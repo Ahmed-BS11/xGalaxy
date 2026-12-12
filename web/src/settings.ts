@@ -232,6 +232,28 @@ export const SETTINGS = {
   search: {
     /** Results returned by a query. */
     topK: 60,
+    /** Result rows rendered in the list (the stars of all results stay lit). */
+    resultsShown: 30,
+    /** Name and constellation suggestions shown while typing. */
+    maxSuggestions: 8,
+    /**
+     * Load the embedding model in the background once the sky is up, so a typed
+     * query is ranked by meaning without a wait. Off on data-saver and slow
+     * connections, where it loads on the first search focus instead.
+     */
+    prefetch: {
+      enabled: true,
+      /** Wait (ms) after the bundle loads before asking for an idle moment. */
+      idleDelayMs: 4000,
+      /** Longest wait (ms) for that idle moment. */
+      idleTimeoutMs: 5000,
+      /** navigator.connection.effectiveType values treated as slow. */
+      slowConnections: ["slow-2g", "2g", "3g"],
+    },
+  },
+  filters: {
+    /** Options rendered in a filter's list at once; typing narrows the rest. */
+    maxOptions: 60,
   },
   hover: {
     /** Delay before the hover card opens, so sweeping the mouse does not fetch every shard. */

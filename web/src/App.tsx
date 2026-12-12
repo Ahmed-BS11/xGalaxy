@@ -8,6 +8,7 @@ import { Galaxy } from "./scene/Galaxy";
 import { toWorld } from "./scene/world";
 import { FlightHud } from "./ui/FlightHud";
 import { StatsOverlay } from "./scene/DevStats";
+import { usePrefetchSemantic } from "./search/prefetch";
 import { useLoadClips } from "./state/clips";
 import { formatLink, parseLink } from "./state/deepLink";
 import { useApp } from "./state/store";
@@ -62,7 +63,10 @@ export function App() {
   useBundle();
   useLinkSync();
   // After the initial load, not part of it: marks stars with a clip once it arrives.
-  useLoadClips(useApp((s) => s.client));
+  const client = useApp((s) => s.client);
+  useLoadClips(client);
+  // On an idle moment a few seconds in, on fast connections only: search then ranks by meaning without a wait.
+  usePrefetchSemantic(client);
   const bundle = useApp((s) => s.bundle);
   const error = useApp((s) => s.loadError);
   const home = useApp((s) => s.home);

@@ -308,6 +308,35 @@ test.describe("star map on the fixture bundle", () => {
     await expect(page.getByTestId("side-panel")).toBeVisible();
   });
 
+  test("football words and constellations give instant results", async ({ app: page }) => {
+    await page.goto("./");
+    await waitForSky(page);
+    // "/" jumps to the search box; the empty list offers the constellations.
+    await page.keyboard.press("Slash");
+    const input = page.getByTestId("search-input");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAttribute("aria-expanded", "true");
+    await page.getByRole("option", { name: /Direct Volleys/ }).click();
+    const results = page.getByTestId("search-results");
+    await expect(results.getByTestId("search-result")).toHaveCount(4);
+    await expect(results.getByTestId("search-keyword")).toHaveText(["Direct Volleys"]);
+    // A keyword needs no model: volleys and half volleys, least likely first.
+    await input.fill("volley");
+    await input.press("Enter");
+    await expect(results.getByTestId("search-keyword")).toHaveText(["Volley"]);
+    await expect(results.getByTestId("search-result")).toHaveCount(4);
+    await expect(results).toContainText("least likely first");
+    await expect(page.getByTestId("search-refining")).toHaveCount(0);
+    // Removing the pill clears the query; the clear button resets everything.
+    await results.getByRole("button", { name: "Remove Volley" }).click();
+    await expect(input).toHaveValue("");
+    await input.fill("Ecua");
+    await page.getByRole("option", { name: /Ecuador/ }).click();
+    await expect(results.getByTestId("search-chip")).toHaveText(["team: Ecuador"]);
+    await page.getByTestId("search-clear").click();
+    await expect(results).toBeHidden();
+  });
+
   test("filters dim non-matching stars and count matches", async ({ app: page }) => {
     await page.goto("./");
     await waitForSky(page);

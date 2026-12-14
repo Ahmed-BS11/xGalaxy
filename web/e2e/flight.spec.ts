@@ -18,7 +18,7 @@ const settled = async (page: import("@playwright/test").Page): Promise<Pose> => 
         last = now;
         return d;
       },
-      { timeout: 8000 },
+      { timeout: 15_000 },
     )
     .toBeLessThan(0.01);
   return last;
@@ -31,7 +31,7 @@ test.describe("first-person flight", () => {
     const start = await pose(page);
     await page.keyboard.down("KeyW");
     // Software WebGL renders few frames a second, so wait for the distance, not a fixed time.
-    await expect.poll(async () => dist(await pose(page), start), { timeout: 5000 }).toBeGreaterThan(5);
+    await expect.poll(async () => dist(await pose(page), start)).toBeGreaterThan(5);
     await page.keyboard.up("KeyW");
     const released = await pose(page);
     const moved = [0, 1, 2].map((k) => released.position[k]! - start.position[k]!);
@@ -39,7 +39,7 @@ test.describe("first-person flight", () => {
     // Along the view direction, not sideways.
     expect(dot(moved, start.forward) / dist(released, start)).toBeGreaterThan(0.95);
     // Inertia: the camera keeps drifting after release (software WebGL may render slowly, so poll).
-    await expect.poll(async () => dist(await pose(page), released), { timeout: 3000 }).toBeGreaterThan(1);
+    await expect.poll(async () => dist(await pose(page), released)).toBeGreaterThan(1);
     await expect(page.getByTestId("flight-speed")).toContainText("×");
   });
 
@@ -56,14 +56,14 @@ test.describe("first-person flight", () => {
     // The readout's first number is the current speed in units of the default cruise speed.
     const current = async () => Number((await speed.innerText()).split("×")[0]);
     await page.keyboard.down("KeyW");
-    await expect.poll(current, { timeout: 5000 }).toBeGreaterThan(0.8);
+    await expect.poll(current).toBeGreaterThan(0.8);
     expect(await current()).toBeLessThanOrEqual(1.05);
     await page.keyboard.down("Shift");
     await expect(speed).toContainText("boost");
-    await expect.poll(current, { timeout: 8000 }).toBeGreaterThan(3);
+    await expect.poll(current).toBeGreaterThan(3);
     await page.keyboard.up("Shift");
     await page.keyboard.up("KeyW");
-    await expect(speed).not.toContainText("boost", { timeout: 8000 });
+    await expect(speed).not.toContainText("boost");
   });
 
   test("the wheel glides forward and back along the view", async ({ app: page }) => {
@@ -74,7 +74,7 @@ test.describe("first-person flight", () => {
     // Open sky right of centre, clear of the overlays along the edges (the clips button sits bottom-left).
     await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.7);
     await page.mouse.wheel(0, -300);
-    await expect.poll(async () => dist(await pose(page), start), { timeout: 4000 }).toBeGreaterThan(20);
+    await expect.poll(async () => dist(await pose(page), start)).toBeGreaterThan(20);
     const ahead = await pose(page);
     const moved = [0, 1, 2].map((k) => ahead.position[k]! - start.position[k]!);
     expect(dot(moved, start.forward) / dist(ahead, start)).toBeGreaterThan(0.95);
@@ -87,7 +87,7 @@ test.describe("first-person flight", () => {
     const p = await starPosition(page, 0);
     await page.mouse.move(p.x, p.y);
     await page.mouse.down();
-    await expect.poll(async () => dist(await pose(page), start), { timeout: 5000 }).toBeGreaterThan(30);
+    await expect.poll(async () => dist(await pose(page), start)).toBeGreaterThan(30);
     await page.mouse.up();
     const end = await pose(page);
     const moved = [0, 1, 2].map((k) => end.position[k]! - start.position[k]!);
@@ -98,12 +98,24 @@ test.describe("first-person flight", () => {
   test("an unhurried click on a star still selects it", async ({ app: page }) => {
     await page.goto("./");
     await waitForSky(page);
-    const p = await starPosition(page, 0);
-    await page.mouse.move(p.x, p.y);
-    await page.mouse.down();
-    // Longer than a quick tap, shorter than the hold that flies.
-    await page.waitForTimeout(200);
-    await page.mouse.up();
+    // A press of about 200 ms: longer than a quick tap, shorter than the hold that
+    // flies (250 ms). The browser measures the press; a test runner starved of CPU
+    // can stretch it past the hold, and that attempt says nothing, so it is retried.
+    await expect(async () => {
+      const p = await starPosition(page, 0);
+      await page.mouse.move(p.x, p.y);
+      await page.evaluate(() => {
+        const c = document.querySelector("canvas")!;
+        c.addEventListener("pointerdown", (e) => ((window as { pressAt?: number }).pressAt = e.timeStamp), { once: true });
+        c.addEventListener("pointerup", (e) => ((window as { pressMs?: number }).pressMs = e.timeStamp - (window as { pressAt?: number }).pressAt!), { once: true });
+      });
+      await page.mouse.down();
+      await page.waitForTimeout(200);
+      await page.mouse.up();
+      const pressMs = await page.evaluate(() => (window as { pressMs?: number }).pressMs!);
+      expect(pressMs).toBeGreaterThan(180);
+      expect(pressMs).toBeLessThan(240);
+    }).toPass({ timeout: 30_000 });
     await expect(page.getByTestId("side-panel")).toBeVisible();
   });
 
@@ -120,7 +132,7 @@ test.describe("first-person flight", () => {
     const after = await pose(page);
     expect(dot(before.forward, after.forward)).toBeLessThan(0.97);
     // The star under the cursor followed it to the right, as on a map.
-    await expect.poll(async () => (await starPosition(page, 0)).x - p.x, { timeout: 4000 }).toBeGreaterThan(100);
+    await expect.poll(async () => (await starPosition(page, 0)).x - p.x).toBeGreaterThan(100);
     // Same seat, new heading.
     expect(dist(before, after)).toBeLessThan(1);
     await expect(page.getByTestId("side-panel")).toBeHidden();
@@ -146,7 +158,7 @@ test.describe("first-person flight", () => {
     await page.waitForTimeout(300);
     expect(dist(await pose(page), home)).toBeGreaterThan(5);
     await page.keyboard.press("KeyH");
-    await expect.poll(async () => dist(await pose(page), home), { timeout: 6000 }).toBeLessThan(0.5);
+    await expect.poll(async () => dist(await pose(page), home)).toBeLessThan(0.5);
   });
 
   test("selecting a goal flies the camera to it", async ({ app: page }) => {
@@ -163,7 +175,7 @@ test.describe("first-person flight", () => {
           const s = await starPosition(page, 0);
           return Math.hypot(s.x - 640, s.y - 400);
         },
-        { timeout: 6000 },
+        { timeout: 15_000 },
       )
       .toBeLessThan(4);
     // Selecting it again from up close moves in, never back.
@@ -171,7 +183,7 @@ test.describe("first-person flight", () => {
     expect(dist(near, before)).toBeGreaterThan(1);
     const q = await starPosition(page, 0);
     await page.mouse.click(q.x, q.y);
-    await expect.poll(async () => dist(await pose(page), near), { timeout: 6000 }).toBeGreaterThan(1);
+    await expect.poll(async () => dist(await pose(page), near)).toBeGreaterThan(1);
     const nearer = await pose(page);
     const moved = [0, 1, 2].map((k) => nearer.position[k]! - near.position[k]!);
     expect(dot(moved, near.forward)).toBeGreaterThan(0);
@@ -180,21 +192,26 @@ test.describe("first-person flight", () => {
   test("right next to a star, a click still opens the far goal under the pointer and flies up to it", async ({ app: page }) => {
     await page.goto("./");
     await waitForSky(page);
-    const p = await starPosition(page, 0);
-    await page.mouse.move(p.x, p.y, { steps: 2 });
-    await page.mouse.click(p.x, p.y);
-    await expect(page.getByTestId("side-panel")).toBeVisible();
-    await settled(page);
-    await page.getByTestId("close-panel").click();
-    await expect(page.getByTestId("side-panel")).toBeHidden();
-    // Sit 5 units in front of star 0, facing it: it is then nearer the ray through
-    // any pixel than a far star is to the ray through its own. The seat is set
-    // directly, since steering there with W misses on a slow machine.
     const star0 = await page.evaluate(() => window.__xgalaxy!.starWorld(0));
     const toStar0 = async () => {
       const at = (await pose(page)).position;
       return Math.hypot(at[0] - star0[0], at[1] - star0[1], at[2] - star0[2]);
     };
+    const p = await starPosition(page, 0);
+    await page.mouse.move(p.x, p.y, { steps: 2 });
+    await page.mouse.click(p.x, p.y);
+    await expect(page.getByTestId("side-panel")).toBeVisible();
+    // Wait for the arrival itself: a stalled frame can look like a stopped camera
+    // before the fly-to has begun, and the fly-to would then override the seat below.
+    await expect.poll(toStar0, { timeout: 30_000 }).toBeLessThan(165);
+    await settled(page);
+    await page.getByTestId("close-panel").click();
+    await expect(page.getByTestId("side-panel")).toBeHidden();
+    // The slowest cruise, so a press held through a slow frame barely moves the camera.
+    for (let i = 0; i < 12; i++) await page.keyboard.press("Minus");
+    // Sit 5 units in front of star 0, facing it: it is then nearer the ray through
+    // any pixel than a far star is to the ray through its own. The seat is set
+    // directly, since steering there with W misses on a slow machine.
     const { forward } = await pose(page);
     const seat = [0, 1, 2].map((k) => star0[k]! - 5 * forward[k]!) as [number, number, number];
     await page.evaluate((s) => window.__xgalaxy!.seat(s), seat);
@@ -230,16 +247,23 @@ test.describe("first-person flight", () => {
       return null;
     });
     expect(target).not.toBeNull();
-    const { row, x, y } = target!;
-    await page.mouse.move(x + 2, y, { steps: 2 });
-    await page.mouse.click(x + 2, y);
-    await expect(page.getByTestId("side-panel")).toBeVisible();
+    const { row } = target!;
+    // Read the star's place right before each click: on a slow machine the
+    // smoothed look can still be turning when the camera first seems to rest.
+    await expect(async () => {
+      const { x, y } = await starPosition(page, row);
+      await page.mouse.move(x + 2, y, { steps: 2 });
+      await page.mouse.click(x + 2, y);
+      await expect(page.getByTestId("side-panel")).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
     await expect.poll(() => new URL(page.url()).searchParams.get("goal")).toBe(FIXTURE.goalIds[row]);
     // A far goal is flown up to: the camera ends focusDistance (160) from it.
-    await settled(page);
-    const at = (await pose(page)).position;
     const s = await page.evaluate((r) => window.__xgalaxy!.starWorld(r), row);
-    expect(Math.hypot(at[0] - s[0], at[1] - s[1], at[2] - s[2])).toBeLessThan(165);
+    const toTarget = async () => {
+      const at = (await pose(page)).position;
+      return Math.hypot(at[0] - s[0], at[1] - s[1], at[2] - s[2]);
+    };
+    await expect.poll(toTarget, { timeout: 30_000 }).toBeLessThan(165);
   });
 });
 

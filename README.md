@@ -1,4 +1,9 @@
-<h1 align="center">xGalaxy</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-dark.png">
+    <img src="docs/images/wordmark-light.png" alt="xGalaxy" width="420">
+  </picture>
+</h1>
 
 <p align="center">
   <b>7,244 football goals, mapped as a sky you can fly through.</b><br>

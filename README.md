@@ -13,7 +13,6 @@
   <a href="https://github.com/Ahmed-BS11/xGalaxy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Ahmed-BS11/xGalaxy/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue.svg"></a>
   <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776ab.svg">
-  <img alt="No backend" src="https://img.shields.io/badge/backend-none-2ea44f.svg">
 </p>
 
 <a href="https://ahmed-bs11.github.io/xGalaxy/"><img src="docs/images/sky.webp" alt="The xGalaxy sky: thousands of goal stars grouped into named constellations such as Solo Dribble Finishes, Corner Headers and Penalty Kicks"></a>

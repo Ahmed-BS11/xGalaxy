@@ -74,6 +74,8 @@ jobs:
       - name: Build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
+          # Optional repository variable; when empty the site ships without analytics.
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
         run: pnpm build
 
       - name: Initial-load budget (deployed bundle)

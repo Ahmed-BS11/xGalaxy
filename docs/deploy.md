@@ -22,6 +22,11 @@ push to main ──► CI (python, web) ──► deploy: download ► verify �
    deploy job, so main stays green before Pages exists.
 4. Run CI on main (Actions → CI → Run workflow) or push to main. The site is
    served at `https://<owner>.github.io/<repo>/`.
+5. **Analytics (optional):** add a repository variable `GOATCOUNTER_CODE` set to a
+   [GoatCounter](https://www.goatcounter.com) site code (the `<code>` in
+   `https://<code>.goatcounter.com`), then run CI on main again. The deploy build adds
+   GoatCounter's cookie-free counter to the page; with the variable unset, or in
+   local and CI test builds, no analytics script is added.
 
 ## Publishing a data bundle
 

@@ -138,3 +138,5 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 The code is under the [MIT licence](LICENSE).
 
 Match data © StatsBomb, used under the [StatsBomb Open Data licence](https://github.com/statsbomb/open-data). Raw data is never committed. Clips are YouTube embeds that play in YouTube's own player, so no video is stored or served by this project.
+
+The deployed site counts page views with [GoatCounter](https://www.goatcounter.com), which sets no cookies and collects no personal data.

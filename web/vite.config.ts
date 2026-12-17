@@ -45,9 +45,35 @@ function serveBundleDir(dir: string | undefined): Plugin {
   };
 }
 
+/**
+ * Add GoatCounter page analytics to production builds when GOATCOUNTER_CODE is set.
+ *
+ * The site code comes from the deploy environment, not the source, so a fork or a
+ * local build ships without analytics. GoatCounter sets no cookies, so the page
+ * needs no consent banner; its script loads async from its own host and stays out
+ * of the initial-load budget. Dev, preview and test builds never set the code.
+ */
+function goatCounter(code: string | undefined): Plugin {
+  if (code && !/^[a-z0-9-]+$/.test(code)) throw new Error(`GOATCOUNTER_CODE is not a site code: ${code}`);
+  return {
+    name: "xgalaxy-goatcounter",
+    apply: "build",
+    transformIndexHtml: () =>
+      code
+        ? [
+            {
+              tag: "script",
+              attrs: { "data-goatcounter": `https://${code}.goatcounter.com/count`, async: true, src: "https://gc.zgo.at/count.js" },
+              injectTo: "head",
+            },
+          ]
+        : [],
+  };
+}
+
 export default defineConfig({
   base,
-  plugins: [react(), serveBundleDir(process.env.XGALAXY_DATA_DIR)],
+  plugins: [react(), serveBundleDir(process.env.XGALAXY_DATA_DIR), goatCounter(process.env.GOATCOUNTER_CODE)],
   build: {
     // three.js alone is ~700 kB minified; the budget script checks the real total.
     chunkSizeWarningLimit: 1500,
